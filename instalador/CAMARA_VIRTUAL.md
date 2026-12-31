@@ -1,6 +1,6 @@
 # Registro de la cámara virtual
 
-El programa usa la cámara virtual del motor (`win-dshow`). Registrarla pide permisos de administrador; el programa nunca lo hace. El instalador actual (`transmision.iss`) se instala sin administrador y **todavía no la registra**: funciona si el PC ya tiene la de OBS, o registrándola a mano con las órdenes de abajo.
+El programa usa la cámara virtual del motor (`win-dshow`). Registrarla pide permisos de administrador; el programa nunca lo hace. El instalador actual (`centralive.iss`) se instala sin administrador y **todavía no la registra**: funciona si el PC ya tiene la de OBS, o registrándola a mano con las órdenes de abajo.
 
 Archivos, dentro de la carpeta instalada:
 

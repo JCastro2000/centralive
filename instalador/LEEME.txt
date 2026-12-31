@@ -1,7 +1,7 @@
-TRANSMISION - como usarlo desde un USB
+CENTRALIVE - como usarlo desde un USB
 
 1. Copia esta carpeta completa al PC (no la abras desde dentro del ZIP).
-2. Abre "Abrir Transmision.bat".
+2. Abre "Abrir Centralive.bat".
    Si Windows dice que protegio el equipo: "Mas informacion" y "Ejecutar de todas formas"
    (el programa todavia no esta firmado).
 3. La primera vez aparece un asistente: camaras, pantalla de la sala, mesa y YouTube.
@@ -10,7 +10,9 @@ TRANSMISION - como usarlo desde un USB
 No hace falta instalar nada mas. Necesita Windows 10 (1909) o Windows 11 de 64 bits y
 una tarjeta grafica con Direct3D 11.
 
-Tus ajustes se guardan en %APPDATA%\Transmision. Borrar esta carpeta no los borra.
+Tus ajustes se guardan en %APPDATA%\Centralive. Borrar esta carpeta no los borra.
+Si usabas la version anterior (se llamaba Transmision), la primera vez se copian solos;
+los de antes quedan donde estaban.
 
 El himnario y las Biblias no vienen incluidos: se importan desde los paneles "Himnos" y
 "Biblia" del programa.

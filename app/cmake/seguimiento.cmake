@@ -18,13 +18,13 @@ add_dependencies(pruebas_seguimiento seguimiento_falso)
 
 add_executable(pruebas_seguimiento_ventana pruebas/pruebas_seguimiento_ventana.cpp)
 target_link_libraries(pruebas_seguimiento_ventana PRIVATE interfaz)
-add_dependencies(pruebas_seguimiento_ventana transmision seguimiento_falso)
+add_dependencies(pruebas_seguimiento_ventana centralive seguimiento_falso)
 
 # Unido al programa: la ventana, la cámara inventada y el ayudante sin detector.
 add_executable(pruebas_seguimiento_camara pruebas/pruebas_seguimiento_camara.cpp)
 target_link_libraries(pruebas_seguimiento_camara PRIVATE interfaz)
 target_compile_definitions(pruebas_seguimiento_camara PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_seguimiento_camara transmision seguimiento_falso)
+add_dependencies(pruebas_seguimiento_camara centralive seguimiento_falso)
 # Prueba todos los atajos, también el de seguir.
 add_dependencies(pruebas_apoyo seguimiento_falso)
 set_target_properties(seguimiento_falso pruebas_seguimiento pruebas_seguimiento_ventana
@@ -56,7 +56,7 @@ if(EXISTS "${ort}/runtimes/win-x64/native/onnxruntime.lib" AND EXISTS "${SEGUIMI
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ort}/ThirdPartyNotices.txt" "${bin}/onnxruntime-avisos.txt"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ayudante_dir}/LICENCIA-YOLOX.txt" "${bin}/seguimiento-LICENCIA-YOLOX.txt"
     VERBATIM)
-  add_dependencies(transmision seguimiento)
+  add_dependencies(centralive seguimiento)
 
   # El detector de verdad, con una foto si se descargó (-ConFotoDePrueba).
   add_executable(pruebas_detector pruebas/pruebas_detector.cpp)

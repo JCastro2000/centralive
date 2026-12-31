@@ -61,7 +61,7 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-const QString filtroProyecto = u"Proyecto de transmisión (*.json)"_s;
+const QString filtroProyecto = u"Proyecto de Centralive (*.json)"_s;
 
 } // namespace
 
@@ -69,7 +69,7 @@ Ventana::Ventana(Motor &motor, const QString &configuracion)
 	: motor_(motor), configuracion_(configuracion), ajustes_(configuracion + u"/ajustes.ini"_s, QSettings::IniFormat),
 	  perfiles_(configuracion)
 {
-	setWindowTitle(u"Transmisión"_s);
+	setWindowTitle(u"Centralive"_s);
 	estadoTransmision = [this] { return motor_.estadoTransmision(); };
 	salidaSala_ = std::make_unique<SalidaSala>(motor_, this, ajustes_);
 	suspension_ = os_inhibit_sleep_create("Transmisión en curso");

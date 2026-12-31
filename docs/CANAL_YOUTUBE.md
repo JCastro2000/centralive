@@ -13,7 +13,7 @@ Antes de empezar, en YouTube:
 
 1. Entra en [console.cloud.google.com](https://console.cloud.google.com/) con la cuenta del canal.
 2. Arriba, abre el selector de proyectos y elige **Proyecto nuevo**. Nombre, por ejemplo:
-   `Transmisión de la iglesia`. Pulsa **Crear** y deja ese proyecto elegido.
+   `Centralive`. Pulsa **Crear** y deja ese proyecto elegido.
 
 No hace falta tarjeta de crédito: lo que usa el programa es gratuito.
 
@@ -25,7 +25,7 @@ No hace falta tarjeta de crédito: lo que usa el programa es gratuito.
 ## 3. La pantalla de consentimiento
 
 1. En el menú, **Google Auth Platform**, **Branding**, y pulsa **Comenzar**.
-2. Nombre de la aplicación: `Transmisión`. Correo de asistencia: el tuyo.
+2. Nombre de la aplicación: `Centralive`. Correo de asistencia: el tuyo.
 3. Público (Audience): **Externo**.
 4. Correo de contacto: el tuyo. Acepta la política y pulsa **Crear**.
 5. Ve a **Audience** (Público) y pulsa **Publish app** (Publicar aplicación), para que
@@ -53,7 +53,7 @@ crea otro cliente. Ese archivo es privado: no lo compartas ni lo subas a ningún
 3. **Conectar**. Se abre tu navegador.
 4. Elige la cuenta del canal. Si tiene varios canales, Google pregunta cuál.
 5. Saldrá **«Google no ha verificado esta aplicación»**. Es normal, porque la aplicación
-   la creaste tú: pulsa **Configuración avanzada** y **Ir a Transmisión**.
+   la creaste tú: pulsa **Configuración avanzada** y **Ir a Centralive**.
 6. Permite el acceso a YouTube. El navegador dirá que ya puedes volver al programa.
 
 Comprueba que el nombre del canal que muestra el programa es el correcto. Si no lo es,

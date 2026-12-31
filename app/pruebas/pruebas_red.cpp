@@ -469,6 +469,11 @@ void probarServidor(const QString &base)
 	COMPROBAR(pagina.estado == 200 && pagina.cuerpo.contains("pagina.js"));
 	COMPROBAR(pagina.cabeceras.contains("Content-Security-Policy") && pagina.cabeceras.contains("nosniff"));
 	COMPROBAR(c.get("/estilo.css").estado == 200 && c.get("/pagina.js").estado == 200);
+	{
+		const Respuesta icono = c.get("/centralive.png");
+		COMPROBAR(icono.estado == 200 && icono.cuerpo.startsWith("\x89PNG"));
+		COMPROBAR(c.get("/").cuerpo.contains("Centralive"));
+	}
 	// No hay camino a ningún archivo.
 	for (const char *ruta : {"/../app/CMakeLists.txt", "/..%2f..%2fwindows/win.ini", "/api/../../x",
 							 "/telefonos-operador.clave", "/index.html/..", "//C:/Windows/win.ini"})

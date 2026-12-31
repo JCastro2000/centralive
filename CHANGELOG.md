@@ -2,7 +2,7 @@
 
 Lo más reciente va arriba. Cada versión indica la versión de OBS en que se basa.
 
-## [Sin publicar]
+## [0.5.0] - sin publicar
 
 Base: OBS Studio 33.0.3
 
@@ -38,6 +38,7 @@ Base: OBS Studio 33.0.3
 - Página web, PowerPoint, repetición y cámara virtual.
 - Asistente para preparar un PC, vista de todas las entradas, micrófono ambiente automático en los himnos y teclado MIDI.
 - Paquete para USB y actualizaciones firmadas, estas últimas sin activar.
+- El programa se llama Centralive (antes «Transmision», provisional): ejecutable, ícono, ventana, teléfonos, paquete y carpeta de ajustes, que se traen de la anterior la primera vez.
 
 ### Corregido
 - El programa podía quedarse congelado al cambiar una composición con una pieza recortada.

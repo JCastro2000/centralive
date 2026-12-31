@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $salida = Join-Path $Compilacion 'distribucion'
 & "$PSScriptRoot\armar.ps1" -Compilacion $Compilacion -Salida $salida
-$zip = Get-ChildItem "$salida\Transmision-*-USB.zip" | Sort-Object LastWriteTime | Select-Object -Last 1
+$zip = Get-ChildItem "$salida\Centralive-*-USB.zip" | Sort-Object LastWriteTime | Select-Object -Last 1
 # Con las letras por su numero: este archivo lo lee PowerShell como ANSI.
 $prueba = Join-Path $env:TEMP "Prueba de paquete $([char]0xF1)and$([char]0xFA) $PID"
 $lanzador = "$Compilacion\programa\bin\64bit\lanzador.exe"
@@ -22,7 +22,7 @@ try {
     $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
     Push-Location $env:SystemRoot
     try {
-        & $lanzador "$programa\bin\64bit\transmision.exe" --config "$prueba\datos" --ejemplo --captura $png --modulos $lista |
+        & $lanzador "$programa\bin\64bit\centralive.exe" --config "$prueba\datos" --ejemplo --captura $png --modulos $lista |
             Out-Host
         $codigo = $LASTEXITCODE
     } finally { Pop-Location }

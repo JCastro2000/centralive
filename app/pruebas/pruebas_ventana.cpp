@@ -432,7 +432,7 @@ void probarInstancia(Motor &, const QString &base)
 	COMPROBAR(primera.principal());
 	QProcess otra;
 	sinVentana(otra);
-	otra.start(QCoreApplication::applicationDirPath() + u"/transmision.exe"_s, {u"--config"_s, carpeta});
+	otra.start(QCoreApplication::applicationDirPath() + u"/centralive.exe"_s, {u"--config"_s, carpeta});
 	COMPROBAR(llega([&] { return otra.state() == QProcess::NotRunning; }, 15000));
 	COMPROBAR(otra.exitCode() == 0);
 	COMPROBAR(llega([&] { return llamadas == 1; }));

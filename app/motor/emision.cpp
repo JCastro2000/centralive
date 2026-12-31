@@ -95,7 +95,7 @@ void registrarServicio()
 {
 	static obs_service_info info = {};
 	info.id = "servicio_propio";
-	info.get_name = [](void *) { return "Transmisión"; };
+	info.get_name = [](void *) { return "Centralive"; };
 	info.create = crearServicio;
 	info.destroy = [](void *datos) { delete static_cast<Servicio *>(datos); };
 	info.get_url = [](void *d) { return static_cast<Servicio *>(d)->servidor.constData(); };

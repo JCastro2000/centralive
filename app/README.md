@@ -5,7 +5,7 @@ La ventana propia y sus funciones, sobre el motor de OBS sin modificar. Ver [doc
 - `nucleo/`: la lógica, sin ventana ni motor de OBS: bóveda, composiciones, edición y lista de salidas (`proyecto`), qué se ve en cada salida y cuándo se reproduce (`sesion`), deshacer y rehacer (`historial`), ajuste de imágenes (`encajar`), las cuentas de fotos, listas, cuenta regresiva y títulos (`tipos`), las cuentas del editor de composiciones (`lienzo`) y guardado con copias (`almacen`).
 - `pruebas/`: comprobaciones automáticas del núcleo.
 - `motor/`: la conexión con libobs: arranque, fuentes y escenas, una salida por lienzo, reproducción, sonido y grabación.
-- `ventana/`: el programa (`transmision`): monitores, bóveda, salidas a pantalla completa, ajustes de entrada y filtros, «Antes de transmitir» y Configuración.
+- `ventana/`: el programa (`centralive`): monitores, bóveda, salidas a pantalla completa, ajustes de entrada y filtros, «Antes de transmitir» y Configuración.
 - `pruebas/pruebas_motor.cpp`: lee los píxeles y el audio reales de cada lienzo.
 - `pruebas/pruebas_ventana.cpp`: maneja la ventana de verdad, con una configuración temporal.
 - `pruebas/lanzador.cpp`: corre las pruebas y capturas en un escritorio de Windows que no se ve.
@@ -125,4 +125,4 @@ Buscar por nombre (sin distinguir tildes), tres tamaños de recuadro y, en «Pro
 - Las cámaras PTZ y general son las del proyecto (`camaraPtz`, `camaraGeneral`), las mismas de «Ajustes de la cámara» y de «Roles».
 - La PTZ no se enseña mientras va de camino: antes de moverla se pone la general con corte (si está encendido «Mostrar la cámara general mientras cambia de posición») y, si acababa de salir con un fundido, se espera a que termine. Si la cámara responde error o deja de contestar, la automatización se detiene; si nunca contesta, se da por llegada por tiempo.
 - Durante una automatización que usa la cámara manda ella. Moverla a mano, llamar una posición o «Detener cámara» la detienen.
-- Lectura de fotos: `motor/foto` mejora y endereza en otro hilo, y `leer_foto.exe` (junto a `transmision.exe`) lee con `Windows.Media.Ocr`.
+- Lectura de fotos: `motor/foto` mejora y endereza en otro hilo, y `leer_foto.exe` (junto a `centralive.exe`) lee con `Windows.Media.Ocr`.

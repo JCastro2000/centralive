@@ -1,4 +1,4 @@
-// Programa de transmisión sobre el motor de OBS. GPLv2 o posterior.
+// Centralive: programa de transmisión sobre el motor de OBS. GPLv2 o posterior.
 //
 // Opciones para revisar el aspecto sin nadie delante:
 //   --config <carpeta>   configuración en otra carpeta
@@ -16,6 +16,7 @@
 #include "estilo.h"
 #include "instancia.h"
 #include "midi_entrada.h"
+#include "nombre.h"
 #include "mando_lector.h"
 #include "preparacion.h"
 #include "ventana.h"
@@ -88,7 +89,8 @@ int main(int argc, char **argv)
 		}
 	}
 	QApplication aplicacion(argc, argv);
-	aplicacion.setApplicationName(u"Transmision"_s);
+	ponerIdentidad();
+	aplicacion.setApplicationName(u"Centralive"_s);
 	ponerQtEnEspanol(aplicacion);
 	aplicacion.setStyle(u"Fusion"_s);
 	aplicacion.setPalette(Estilo::paleta());
@@ -122,13 +124,18 @@ int main(int argc, char **argv)
 					  ? temporal.path()
 					  : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
 
+	// El programa se llamaba de otra forma: la primera vez se traen sus ajustes. Con --config o en
+	// una revisión no se copia nada.
+	if (!opciones.isSet(config) && !revision && !opciones.isSet(ejemplo) && !traerAjustesAnteriores(carpeta))
+		return 0;
+
 	// Antes de arrancar el motor, que ya escribe en la carpeta.
 	Instancia instancia(carpeta);
 	if (!instancia.principal())
 		return 0;
 
 	// El instalador mira este nombre: no instala con el programa abierto.
-	CreateMutexW(nullptr, FALSE, L"TransmisionAbierta");
+	CreateMutexW(nullptr, FALSE, L"CentraliveAbierta");
 
 	QString motivo;
 	const std::unique_ptr<Motor> motor = Motor::iniciar({carpeta, !revision}, &motivo);
@@ -136,7 +143,7 @@ int main(int argc, char **argv)
 		if (revision)
 			std::printf("%s\n", qPrintable(motivo));
 		else
-			QMessageBox::critical(nullptr, u"Transmisión"_s, motivo);
+			QMessageBox::critical(nullptr, u"Centralive"_s, motivo);
 		return 1;
 	}
 

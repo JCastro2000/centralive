@@ -56,6 +56,18 @@ Zona inferior donde está todo lo que se va a usar, como las entradas de vMix.
 
 **Listo cuando:** se cambia la proyección sin alterar YouTube, y al revés.
 
+### F3b. Pantalla de retorno y ClickShare (prioridad 1)
+
+Boceto: [retorno](bocetos/retorno.png).
+
+- **Hoy:** la pantalla extendida (HDMI) es el retorno que ve el escenario. La aplicación de escritorio de ClickShare copia esa misma pantalla a la principal de la iglesia, así que las dos muestran siempre lo mismo.
+- **Se quiere:** lo mismo en las dos casi siempre y, en momentos concretos, algo distinto solo en el retorno. Con un botón se vuelve a lo mismo.
+- **Sala** sale en una ventana propia que se elige en ClickShare con su opción de compartir una aplicación. **Retorno** va a pantalla completa por HDMI y sigue a la Sala.
+- El aviso de patente sale en la Sala, no en el retorno.
+- ClickShare no se modifica ni se incluye.
+
+**Listo cuando:** se manda un reloj solo al retorno mientras la iglesia sigue viendo el himno, y con un botón vuelven a mostrar lo mismo.
+
 ### F4. Himnos (prioridad 1)
 
 Módulo propio, similar a Holyrics.

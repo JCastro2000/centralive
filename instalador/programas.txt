@@ -10,7 +10,7 @@
 #   junto           archivo de al lado del programa (biblioteca o modelo)
 #   licencia        su aviso, que va a la carpeta «licencias»
 #   de-windows      lo necesita, pero viene con Windows: no va en el paquete
-obligatorio    transmision.exe
+obligatorio    centralive.exe
 obligatorio    convertir_pdf.exe
 obligatorio    guardian_ptz.exe
 obligatorio    obs-ffmpeg-mux.exe
@@ -50,5 +50,5 @@ no             medir_arrastre.exe
 no             obs64.exe
 no             obs-qsv-test.exe
 # Control de juego para la camara PTZ (scripts/descargar_mando.ps1).
-junto          SDL3.dll                            transmision.exe
-licencia       SDL3-LICENSE.txt                    transmision.exe
+junto          SDL3.dll                            centralive.exe
+licencia       SDL3-LICENSE.txt                    centralive.exe

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(app VERSION 0.4.0 LANGUAGES C CXX)
+project(app VERSION 0.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,6 +16,7 @@ if(MSVC)
 endif()
 
 add_library(nucleo STATIC
+  nucleo/anteriores.cpp
   nucleo/almacen.cpp
   nucleo/configuracion.cpp
   nucleo/encajar.cpp
@@ -58,6 +59,7 @@ set_source_files_properties(terceros/sqlite/sqlite3.c PROPERTIES
 
 enable_testing()
 add_executable(pruebas_nucleo
+  pruebas/pruebas_anteriores.cpp
   pruebas/pruebas_biblia_sqlite.cpp
   pruebas/pruebas_edicion.cpp
   pruebas/pruebas_guardado.cpp
@@ -88,4 +90,5 @@ if(MOTOR_DIR)
   include(cmake/motor.cmake)
   include(cmake/seguimiento.cmake)
   include(cmake/mando.cmake)
+  include(cmake/nombre.cmake)
 endif()

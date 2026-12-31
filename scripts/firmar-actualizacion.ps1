@@ -9,7 +9,7 @@
 param(
     [switch]$CrearClaves,
     [string]$Firmar,
-    [string]$ClavePrivada = (Join-Path $env:USERPROFILE 'Transmision-claves\actualizaciones.clave-privada')
+    [string]$ClavePrivada = (Join-Path $env:USERPROFILE 'Centralive-claves\actualizaciones.clave-privada')
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Core

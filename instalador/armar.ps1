@@ -29,10 +29,10 @@ if ($Instalador) {
 
 $programa = Join-Path $Compilacion 'programa'
 $bin = Join-Path $programa 'bin\64bit'
-if (-not (Test-Path "$bin\transmision.exe")) { throw "No esta compilado: falta $bin\transmision.exe" }
+if (-not (Test-Path "$bin\centralive.exe")) { throw "No esta compilado: falta $bin\centralive.exe" }
 
 # Solo lo de esta version: se vacia lo que armo este mismo script la vez anterior.
-$destino = Join-Path $Salida "Transmision-$version"
+$destino = Join-Path $Salida "Centralive-$version"
 if (Test-Path $destino) {
     if (-not (Test-Path "$destino\VERSION.txt")) { throw "$destino existe y no lo armo este script: no se toca." }
     Remove-Item -Recurse -Force -LiteralPath $destino
@@ -118,7 +118,7 @@ foreach ($l in $lineas | Where-Object { $_.Clase -in 'junto', 'licencia' }) {
 }
 Copy-Item -LiteralPath "$PSScriptRoot\LEEME.txt" $destino
 [IO.File]::WriteAllText("$destino\VERSION.txt", "$version`r`n")
-[IO.File]::WriteAllText("$destino\Abrir Transmision.bat", "@start `"`" `"%~dp0bin\64bit\transmision.exe`"`r`n")
+[IO.File]::WriteAllText("$destino\Abrir Centralive.bat", "@start `"`" `"%~dp0bin\64bit\centralive.exe`"`r`n")
 
 # Cada importacion tiene que estar en el paquete o venir con Windows.
 $propias = @{}
@@ -164,7 +164,7 @@ if ($malos) { $malos; throw 'Hay rutas de este PC dentro del paquete.' }
 $mb = [math]::Round((Get-ChildItem -Recurse -File $destino | Measure-Object Length -Sum).Sum / 1MB)
 "Carpeta: $destino ($mb MB)"
 if (-not $SinZip) {
-    $zip = Join-Path $Salida "Transmision-$version-USB.zip"
+    $zip = Join-Path $Salida "Centralive-$version-USB.zip"
     Compress-Archive -Path $destino -DestinationPath $zip -Force
     "ZIP: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) MB)"
     "SHA-256: $((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())"

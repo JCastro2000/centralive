@@ -4,7 +4,7 @@
   himnario, Biblias ni claves; incluye las bibliotecas de Visual C++ y falla si alguna
   importación de un `.exe` o `.dll` no está en el paquete ni en Windows, o si queda una
   ruta de este PC.
-- `transmision.iss`: instalador para Inno Setup (atajo, desinstalar sin borrar los datos
+- `centralive.iss`: instalador para Inno Setup (atajo, desinstalar sin borrar los datos
   salvo que se pida, no instala con el programa abierto). **Todavía no se ha compilado**:
   Inno Setup no está instalado.
 - `programas.txt`: qué ejecutables van. Uno que no esté declarado, o uno obligatorio que

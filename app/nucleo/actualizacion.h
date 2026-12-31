@@ -17,7 +17,7 @@ int compararVersiones(const QString &a, const QString &b);
 bool direccionPermitida(const QUrl &url);
 
 // Lo que publica el repositorio:
-// {"version":"1.2.0","url":"Transmision-1.2.0.exe","sha256":"…","tamano":123,"notas":"…"}
+// {"version":"1.2.0","url":"Centralive-1.2.0-instalador.exe","sha256":"…","tamano":123,"notas":"…"}
 struct Manifiesto {
 	QString version;
 	QUrl url;

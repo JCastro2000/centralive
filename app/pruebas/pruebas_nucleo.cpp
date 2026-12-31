@@ -5,6 +5,7 @@
 
 #include <QTemporaryDir>
 
+void probarAnteriores();
 void probarLetras();
 
 namespace {
@@ -516,6 +517,7 @@ int main()
 	probarLetras();
 	probarBibliaSqlite();
 	probarVisca();
+	probarAnteriores();
 
 	std::printf("%d comprobaciones, %d fallos\n", comprobaciones, fallos);
 	return fallos ? 1 : 0;

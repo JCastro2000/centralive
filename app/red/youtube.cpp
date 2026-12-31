@@ -299,7 +299,7 @@ void Youtube::atender(QTcpSocket *c)
 		const QList<QByteArray> linea = datos->left(datos->indexOf("\r\n")).split(' ');
 		const auto contestar = [c](const char *estado, const QString &texto) {
 			const QByteArray cuerpo =
-				(u"<!doctype html><meta charset=\"utf-8\"><title>Transmisión</title>"
+				(u"<!doctype html><meta charset=\"utf-8\"><title>Centralive</title>"
 				 u"<body style=\"font-family:sans-serif;padding:3em\"><h2>"_s +
 				 texto + u"</h2></body>"_s)
 					.toUtf8();

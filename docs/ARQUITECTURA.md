@@ -94,3 +94,9 @@ Lo que puede fallar o tardar corre fuera del programa principal. Si se cae, la t
 - `app/`: ventana, bóveda, salidas, himnos, Biblia, avisos y audio.
 - `ayudantes/`: procesos separados.
 - `plugins/`: fuentes o filtros propios, si hacen falta.
+
+## Nombre e identidad
+
+El programa se llama **Centralive** (`centralive.exe`). Ante Windows usa el identificador `Centralive.Centralive` (barra de tareas y accesos) y el cerrojo `CentraliveAbierta`, que mira el instalador. Sus ajustes van en `%APPDATA%\Centralive`; los del nombre anterior se copian una vez al abrir, sin tocar la carpeta vieja.
+
+Lo que queda guardado en proyectos y perfiles no lleva el nombre nuevo: los identificadores de fuentes (`transmision_pantalla`, `transmision_ventana`, `transmision_fundido`) siguen igual para que todo lo anterior se abra.

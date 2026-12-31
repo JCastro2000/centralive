@@ -96,7 +96,7 @@ add_library(interfaz STATIC
   ventana/extras.cpp
   ventana/estilo.cpp
   ventana/filtros.cpp
-  ventana/instancia.cpp
+  ventana/instancia.cpp ventana/nombre.cpp
   ventana/monitor.cpp ventana/letra_panel.cpp ventana/biblia_panel.cpp ventana/patente.cpp ventana/teclado.cpp
   ventana/nuevos.cpp
   ventana/propiedades.cpp
@@ -114,84 +114,84 @@ target_link_libraries(interfaz PUBLIC motor camara red Qt6::Widgets Qt6::Network
 # Solo para «--ejemplo»: en un archivo aparte, para que el programa no lleve rutas de este PC.
 file(WRITE "${programa}/bin/64bit/ffmpeg_ejemplo.txt" "${MOTOR_DEPS}/bin/ffmpeg.exe")
 
-add_executable(transmision WIN32 ventana/main.cpp)
-target_link_libraries(transmision PRIVATE interfaz psapi)
+add_executable(centralive WIN32 ventana/main.cpp)
+target_link_libraries(centralive PRIVATE interfaz psapi)
 
 add_executable(pruebas_inicio pruebas/pruebas_inicio.cpp)
 target_link_libraries(pruebas_inicio PRIVATE interfaz bcrypt)
 # Para probar que lo que firma el script lo acepta el programa.
 target_compile_definitions(pruebas_inicio PRIVATE PROYECTO="${CMAKE_CURRENT_SOURCE_DIR}/..")
 target_compile_definitions(pruebas_inicio PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_inicio transmision)
+add_dependencies(pruebas_inicio centralive)
 set_target_properties(pruebas_inicio PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 add_executable(pruebas_ventana pruebas/pruebas_ventana.cpp)
 target_link_libraries(pruebas_ventana PRIVATE interfaz)
 target_compile_definitions(pruebas_ventana PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_ventana transmision)
+add_dependencies(pruebas_ventana centralive)
 
 add_executable(pruebas_transmision pruebas/pruebas_transmision.cpp)
 target_link_libraries(pruebas_transmision PRIVATE interfaz)
 target_compile_definitions(pruebas_transmision PRIVATE
   FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe" FFPROBE="${MOTOR_DEPS}/bin/ffprobe.exe")
-add_dependencies(pruebas_transmision transmision)
+add_dependencies(pruebas_transmision centralive)
 
 add_executable(pruebas_editor pruebas/pruebas_editor.cpp)
 target_link_libraries(pruebas_editor PRIVATE interfaz)
 target_compile_definitions(pruebas_editor PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_editor transmision)
+add_dependencies(pruebas_editor centralive)
 
 add_executable(pruebas_tipos pruebas/pruebas_tipos.cpp)
 target_link_libraries(pruebas_tipos PRIVATE interfaz)
 target_compile_definitions(pruebas_tipos PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_tipos transmision)
+add_dependencies(pruebas_tipos centralive)
 
 add_executable(pruebas_cambios pruebas/pruebas_cambios.cpp)
 target_link_libraries(pruebas_cambios PRIVATE interfaz)
 target_compile_definitions(pruebas_cambios PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_cambios transmision)
+add_dependencies(pruebas_cambios centralive)
 
 add_executable(pruebas_apoyo pruebas/pruebas_apoyo.cpp)
 target_link_libraries(pruebas_apoyo PRIVATE interfaz)
 target_compile_definitions(pruebas_apoyo PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_apoyo transmision)
+add_dependencies(pruebas_apoyo centralive)
 
 add_executable(pruebas_himnos pruebas/pruebas_himnos.cpp)
 target_link_libraries(pruebas_himnos PRIVATE interfaz psapi)
 # El himnario de verdad, si está: fuera de Git.
 target_compile_definitions(pruebas_himnos PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe"
   HIMNARIO="${CMAKE_CURRENT_SOURCE_DIR}/../recursos/himnario/himnos.json")
-add_dependencies(pruebas_himnos transmision)
+add_dependencies(pruebas_himnos centralive)
 
 add_executable(pruebas_camara pruebas/pruebas_camara.cpp)
 target_link_libraries(pruebas_camara PRIVATE interfaz)
 target_compile_definitions(pruebas_camara PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_camara transmision)
+add_dependencies(pruebas_camara centralive)
 
 add_executable(pruebas_fuentes pruebas/pruebas_fuentes.cpp)
 target_link_libraries(pruebas_fuentes PRIVATE interfaz Qt6::Network)
 target_compile_definitions(pruebas_fuentes PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_fuentes transmision)
+add_dependencies(pruebas_fuentes centralive)
 
 add_executable(pruebas_audio pruebas/pruebas_audio.cpp)
 target_link_libraries(pruebas_audio PRIVATE interfaz)
 target_compile_definitions(pruebas_audio PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_audio transmision)
+add_dependencies(pruebas_audio centralive)
 
 add_executable(pruebas_extras pruebas/pruebas_extras.cpp)
 target_link_libraries(pruebas_extras PRIVATE interfaz Qt6::Network psapi)
 target_compile_definitions(pruebas_extras PRIVATE
   FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe" FFPROBE="${MOTOR_DEPS}/bin/ffprobe.exe")
-add_dependencies(pruebas_extras transmision)
+add_dependencies(pruebas_extras centralive)
 add_executable(pruebas_culto pruebas/pruebas_culto.cpp)
 target_link_libraries(pruebas_culto PRIVATE interfaz)
 target_compile_definitions(pruebas_culto PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_culto transmision)
+add_dependencies(pruebas_culto centralive)
 
 add_executable(pruebas_telefonos pruebas/pruebas_telefonos.cpp)
 target_link_libraries(pruebas_telefonos PRIVATE interfaz)
 target_compile_definitions(pruebas_telefonos PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_telefonos transmision ytdlp_falso leer_foto)
+add_dependencies(pruebas_telefonos centralive ytdlp_falso leer_foto)
 
 # El servidor y las descargas, sin ventanas, motor ni internet.
 add_executable(pruebas_red pruebas/pruebas_red.cpp)
@@ -212,18 +212,18 @@ set_tests_properties(pruebas_canal PROPERTIES TIMEOUT 120)
 add_executable(pruebas_preparacion pruebas/pruebas_preparacion.cpp)
 target_link_libraries(pruebas_preparacion PRIVATE interfaz)
 target_compile_definitions(pruebas_preparacion PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_preparacion transmision lanzador)
+add_dependencies(pruebas_preparacion centralive lanzador)
 set_target_properties(pruebas_preparacion PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 # Larga: se corre a mano, no con CTest.
 add_executable(resistencia pruebas/resistencia.cpp)
 target_link_libraries(resistencia PRIVATE interfaz psapi)
 target_compile_definitions(resistencia PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(resistencia transmision)
+add_dependencies(resistencia centralive)
 
 add_executable(medir_arrastre pruebas/medir_arrastre.cpp)
 target_link_libraries(medir_arrastre PRIVATE interfaz)
-add_dependencies(medir_arrastre transmision)
+add_dependencies(medir_arrastre centralive)
 
 # Las pruebas que abren ventanas van en un escritorio aparte que no se ve.
 add_executable(lanzador pruebas/lanzador.cpp)
@@ -236,7 +236,7 @@ target_include_directories(pruebas_motor PRIVATE ventana)
 target_compile_definitions(pruebas_motor PRIVATE
   FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe" FFPROBE="${MOTOR_DEPS}/bin/ffprobe.exe")
 
-set_target_properties(transmision convertir_pdf convertir_oficina pruebas_extras leer_foto guardian_ptz pruebas_culto medir_arrastre pruebas_editor pruebas_tipos pruebas_cambios pruebas_apoyo pruebas_himnos pruebas_camara pruebas_fuentes pruebas_red pruebas_telefonos ytdlp_falso pruebas_audio pruebas_motor pruebas_transmision pruebas_ventana resistencia lanzador pruebas_escritorio PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+set_target_properties(centralive convertir_pdf convertir_oficina pruebas_extras leer_foto guardian_ptz pruebas_culto medir_arrastre pruebas_editor pruebas_tipos pruebas_cambios pruebas_apoyo pruebas_himnos pruebas_camara pruebas_fuentes pruebas_red pruebas_telefonos ytdlp_falso pruebas_audio pruebas_motor pruebas_transmision pruebas_ventana resistencia lanzador pruebas_escritorio PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 add_test(NAME pruebas_red COMMAND pruebas_red)
 set_tests_properties(pruebas_red PROPERTIES TIMEOUT 150)

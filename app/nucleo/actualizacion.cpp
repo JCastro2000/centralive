@@ -64,12 +64,12 @@ std::optional<Manifiesto> Manifiesto::leer(const QByteArray &datos, const QUrl &
 
 QString nombreDeInstalador(const QString &version)
 {
-	return u"Transmision-%1-instalador.exe"_s.arg(version);
+	return u"Centralive-%1-instalador.exe"_s.arg(version);
 }
 
 QString versionDeInstalador(const QString &nombre)
 {
-	static const QRegularExpression forma(u"^Transmision-([0-9.]+)-instalador\\.exe$"_s);
+	static const QRegularExpression forma(u"^Centralive-([0-9.]+)-instalador\\.exe$"_s);
 	const auto m = forma.match(nombre);
 	return m.hasMatch() && versionValida(m.captured(1)) ? m.captured(1) : QString();
 }

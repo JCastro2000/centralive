@@ -16,7 +16,7 @@ Instancia::Instancia(const QString &configuracion)
 	const QString carpeta = QDir(configuracion).absolutePath();
 	QDir().mkpath(carpeta);
 	const QString nombre =
-		u"Transmision-"_s +
+		u"Centralive-"_s +
 		QString::fromLatin1(QCryptographicHash::hash(carpeta.toLower().toUtf8(), QCryptographicHash::Sha1).toHex());
 
 	cerrojo_ = std::make_unique<QLockFile>(carpeta + u"/en uso.bloqueo"_s);

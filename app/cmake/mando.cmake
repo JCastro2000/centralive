@@ -12,7 +12,7 @@ target_sources(interfaz PRIVATE ventana/mando_control.cpp ventana/mando_pagina.c
 add_executable(pruebas_mando pruebas/pruebas_mando.cpp)
 target_link_libraries(pruebas_mando PRIVATE interfaz)
 target_compile_definitions(pruebas_mando PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
-add_dependencies(pruebas_mando transmision)
+add_dependencies(pruebas_mando centralive)
 set_target_properties(pruebas_mando PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 if(EXISTS "${sdl}/lib/x64/SDL3.lib" AND EXISTS "${sdl}/include/SDL3/SDL.h")

@@ -43,7 +43,7 @@ Necesita el motor ya compilado (pasos anteriores). `MOTOR_DIR` es su carpeta; si
 cmake -S app -B C:/dev/new-obs-build/app -G "Visual Studio 18 2026" -A x64 -T "v143,version=14.44" -DMOTOR_DIR=C:/dev/new-obs-build/motor -DCMAKE_PREFIX_PATH=C:/dev/new-obs-build/motor/.deps/obs-deps-qt6-2026-10-23-x64
 cmake --build C:/dev/new-obs-build/app --config RelWithDebInfo --parallel 4 -- /nodeReuse:false
 ctest --test-dir C:/dev/new-obs-build/app -C RelWithDebInfo --output-on-failure
-C:/dev/new-obs-build/app/programa/bin/64bit/transmision.exe
+C:/dev/new-obs-build/app/programa/bin/64bit/centralive.exe
 ```
 
 Si el motor está en otro sitio o se compiló de otra forma: `MOTOR_COMPILACION` (predeterminada `MOTOR_DIR/build_x64`), `MOTOR_CONFIG`, `MOTOR_DEPS` y `MOTOR_DEPS_QT`.
@@ -54,7 +54,7 @@ Las pruebas del motor (`pruebas_motor`) no abren ventanas ni dispositivos de son
 
 Las pruebas de transmisión (`pruebas_transmision`, unos 40 segundos) envían a un `ffmpeg` que escucha en `127.0.0.1`; no salen del PC. Con la variable `CAPTURAS` puesta a una carpeta guardan imágenes de las pantallas.
 
-Ninguna prueba muestra ventanas, quita el foco ni hace sonar los parlantes. Las que crean ventanas corren con `lanzador.exe` en un escritorio de Windows aparte, que nunca se muestra; `pruebas_ventana`, `pruebas_transmision`, `resistencia` y `transmision.exe --captura` o `--probar-sala` se niegan a arrancar (código 3) en el escritorio normal. CTest ya usa el lanzador y comprueba antes que los dos escritorios se distinguen.
+Ninguna prueba muestra ventanas, quita el foco ni hace sonar los parlantes. Las que crean ventanas corren con `lanzador.exe` en un escritorio de Windows aparte, que nunca se muestra; `pruebas_ventana`, `pruebas_transmision`, `resistencia` y `centralive.exe --captura` o `--probar-sala` se niegan a arrancar (código 3) en el escritorio normal. CTest ya usa el lanzador y comprueba antes que los dos escritorios se distinguen.
 
 La prueba de resistencia no va en CTest. El lanzador necesita la ruta completa del programa:
 
@@ -67,7 +67,7 @@ Las pruebas de la ventana (`pruebas_ventana`, unos 15 segundos) no usan la cáma
 
 Las pruebas del editor de composiciones (`pruebas_editor`, unos 12 segundos) tampoco usan la cámara. Las cuentas del editor (`lienzo`) se prueban sin el motor, dentro de `pruebas_nucleo`.
 
-Las pruebas de los tipos de entrada y de la bóveda (`pruebas_tipos`, unos 30 segundos) generan sus fotos y videos en una carpeta temporal. El motor compila además `plugins/win-capture/cursor-capture.c` del código de OBS (el puntero en la captura de pantalla), y se generan `convertir_pdf.exe` y `guardian_ptz.exe` (para la cámara PTZ si el programa muere de golpe mientras la mueve), que tienen que ir junto a `transmision.exe`.
+Las pruebas de los tipos de entrada y de la bóveda (`pruebas_tipos`, unos 30 segundos) generan sus fotos y videos en una carpeta temporal. El motor compila además `plugins/win-capture/cursor-capture.c` del código de OBS (el puntero en la captura de pantalla), y se generan `convertir_pdf.exe` y `guardian_ptz.exe` (para la cámara PTZ si el programa muere de golpe mientras la mueve), que tienen que ir junto a `centralive.exe`.
 
 `pruebas_extras` (unos 80 segundos) cubre la página web, la cámara virtual, la repetición, la división y el corte de la grabación y las presentaciones. El navegador solo ve archivos locales y 127.0.0.1; la cámara virtual es una salida fingida (nada se registra) y el convertidor de PowerPoint lo hace la propia prueba. También prueba el navegador sin sus archivos, con sus procesos muertos a la fuerza y con páginas que no cargan (el certificado malo usa el `openssl.exe` de Git si está), y la repetición mientras se transmite. Con una carpeta como argumento guarda capturas.
 
@@ -75,7 +75,7 @@ Las pruebas de audio (`pruebas_audio`, unos 90 segundos) no abren micrófonos ni
 
 `pruebas_himnos` usa letras y versículos inventados. Si está `recursos/himnario/himnos.json` (fuera de Git), además comprueba cuántos himnos trae y que se dividan sin perder texto, sin imprimir letras; si no está, se salta. Las capturas van a la carpeta que se le pase como argumento.
 
-`pruebas_culto_nucleo` prueba sin pantalla el orden del culto, el análisis de programas mal leídos y el motor de las automatizaciones (con reloj falso). `pruebas_culto` lo prueba en la ventana; lee fotos que ella misma dibuja con el lector de Windows (`leer_foto.exe`, junto a `transmision.exe`) y se salta esa parte si el PC no tiene ningún idioma de lectura.
+`pruebas_culto_nucleo` prueba sin pantalla el orden del culto, el análisis de programas mal leídos y el motor de las automatizaciones (con reloj falso). `pruebas_culto` lo prueba en la ventana; lee fotos que ella misma dibuja con el lector de Windows (`leer_foto.exe`, junto a `centralive.exe`) y se salta esa parte si el PC no tiene ningún idioma de lectura.
 
 `pruebas_red` (sin ventanas ni motor) prueba el código QR, el servidor de los teléfonos con sus ataques, el filtro de las descargas y las actualizaciones; `pruebas_telefonos` lo prueba con la ventana. Las dos escuchan solo en `127.0.0.1` y usan `ytdlp_falso.exe`, sin internet. No necesitan el yt-dlp real.
 
@@ -89,7 +89,7 @@ El himnario no se copia al programa: se importa desde el panel «Himnos» y qued
 
 SQLite 3.55.0 (amalgama oficial de sqlite.org, dominio público) va en `app/terceros/sqlite` y solo se usa para leer Biblias de otros programas.
 
-El módulo `obs-browser` con Chromium agrega unos 400 MB al programa instalado (sin los `.pdb`) y unos 200 MB de memoria con una página abierta; no se carga hasta que se usa la primera. `convertir_oficina.exe` tiene que ir junto a `transmision.exe`. El registro de la cámara virtual está en `instalador/CAMARA_VIRTUAL.md`.
+El módulo `obs-browser` con Chromium agrega unos 400 MB al programa instalado (sin los `.pdb`) y unos 200 MB de memoria con una página abierta; no se carga hasta que se usa la primera. `convertir_oficina.exe` tiene que ir junto a `centralive.exe`. El registro de la cámara virtual está en `instalador/CAMARA_VIRTUAL.md`.
 
 CTest completo tarda unos 175 segundos: las de transmisión, cambios, fuentes, tipos, audio, apoyo (aviso de patente, atajos e informe), himnos (himnos y Biblia), extras, cámara e inicio corren a la vez (`lanzador.exe --juntos`), y por eso aparecen como una sola.
 
@@ -104,14 +104,18 @@ Para probar a mano sin cámara queda `pruebas/simuladores/camara_visca.py` (`pyt
 Para revisar el aspecto sin usar el programa (también en el escritorio aparte):
 
 ```powershell
-& $bin\lanzador.exe $bin\transmision.exe --ejemplo --captura C:\dev\new-obs-build\capturas\principal.png | Out-Host
-& $bin\lanzador.exe $bin\transmision.exe --ejemplo --escena menu --captura C:\dev\new-obs-build\capturas\menu.png | Out-Host
-& $bin\lanzador.exe $bin\transmision.exe --ejemplo --escena video --captura C:\dev\new-obs-build\capturas\video-al-aire.png --probar-sala C:\dev\new-obs-build\capturas\sala.png | Out-Host
+& $bin\lanzador.exe $bin\centralive.exe --ejemplo --captura C:\dev\new-obs-build\capturas\principal.png | Out-Host
+& $bin\lanzador.exe $bin\centralive.exe --ejemplo --escena menu --captura C:\dev\new-obs-build\capturas\menu.png | Out-Host
+& $bin\lanzador.exe $bin\centralive.exe --ejemplo --escena video --captura C:\dev\new-obs-build\capturas\video-al-aire.png --probar-sala C:\dev\new-obs-build\capturas\sala.png | Out-Host
 ```
 
 `--probar-sala` abre la sala dos segundos en ese escritorio y guarda su imagen; no comprueba cómo se ve en los monitores de verdad.
 
-El programa guarda sus ajustes en `%APPDATA%\Transmision` (cambiable con `--config`) y no usa la configuración de OBS.
+El programa guarda sus ajustes en `%APPDATA%\Centralive` (cambiable con `--config`) y no usa la configuración de OBS.
+
+Antes se llamaba «Transmision»: si `%APPDATA%\Centralive` todavía no tiene ajustes y `%APPDATA%\Transmision` existe, al abrir sin `--config` se copian una sola vez (`nucleo/anteriores`), con las rutas guardadas cambiadas a la carpeta nueva. La anterior no se toca.
+
+El ícono y los datos de versión de cada `.exe` salen de `cmake/recursos.cmake`; la versión, de `project(app VERSION …)` en `app/CMakeLists.txt`.
 
 ## Control de juego (cámara PTZ)
 

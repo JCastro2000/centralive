@@ -4,6 +4,9 @@ Hazla **fuera del culto**, con calma (unas dos horas). Marca cada casilla. Si ti
 tiempo, haz las partes 1 a 4 y la 10: son las que hacen falta para transmitir. Si algo no pasa como
 dice aquí, anótalo en la tabla del final: qué hiciste, qué pasó y la hora.
 
+El programa se llama **Centralive** (antes, Transmisión). En un PC que ya tenía ajustes, la primera
+vez los copia solos: antes de abrirlo, cierra el anterior.
+
 ## Antes de ir
 
 - [ ] USB con el ZIP del programa y, aparte, el himnario y la Biblia.
@@ -15,7 +18,7 @@ dice aquí, anótalo en la tabla del final: qué hiciste, qué pasó y la hora.
 ## 1. Instalar y preparar (10 min)
 
 Cierra vMix y x360ce. Conecta cámaras, mesa (USB) y proyector. Copia la carpeta al PC y abre
-"Abrir Transmision.bat".
+"Abrir Centralive.bat".
 
 | Qué probar | Qué debe pasar |
 |---|---|

@@ -5,9 +5,12 @@
 #   .\scripts\descargar-herramientas.ps1 [-Destino <carpeta>]
 #
 # yt-dlp: Unlicense (el .exe incluye componentes GPLv3+). Deno: MIT.
-param([string]$Destino = "$env:APPDATA\Transmision\herramientas")
+param([string]$Destino = "$env:APPDATA\Centralive\herramientas")
 
 $ErrorActionPreference = "Stop"
+# Con ajustes del nombre anterior sin traer, crear la carpeta aqui impediria copiarlos.
+if (-not $PSBoundParameters.ContainsKey("Destino") -and (Test-Path "$env:APPDATA\Transmision") -and
+    -not (Test-Path "$env:APPDATA\Centralive")) { throw "Abre Centralive una vez antes, para que traiga tus ajustes anteriores." }
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 

@@ -97,7 +97,7 @@ QNetworkReply *Actualizador::pedir(const QUrl &url)
 	// Nunca de una dirección segura a otra que no lo sea.
 	peticion.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 	peticion.setTransferTimeout(esperaMs);
-	peticion.setHeader(QNetworkRequest::UserAgentHeader, u"Transmision/"_s + version_);
+	peticion.setHeader(QNetworkRequest::UserAgentHeader, u"Centralive/"_s + version_);
 	peticion.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
 	return red_.get(peticion);
 }

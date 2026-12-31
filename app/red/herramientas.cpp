@@ -91,7 +91,7 @@ void Herramientas::pedir(const QUrl &url, qint64 maximo,
 		return;
 	}
 	QNetworkRequest peticion(url);
-	peticion.setHeader(QNetworkRequest::UserAgentHeader, u"Transmision"_s);
+	peticion.setHeader(QNetworkRequest::UserAgentHeader, u"Centralive"_s);
 	peticion.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::UserVerifiedRedirectPolicy);
 	peticion.setTransferTimeout(60'000);
 	QNetworkReply *r = red_.get(peticion);

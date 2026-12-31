@@ -6,6 +6,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.4 
 	-webkit-text-size-adjust: 100%; }
 [hidden] { display: none !important; }
 h1 { font-size: 22px; margin: 0; }
+h1 img { vertical-align: middle; }
 h2 { font-size: 16px; margin: 16px 0 6px; }
 p { margin: 8px 0; }
 .tenue { color: var(--tenue); font-size: 14px; }

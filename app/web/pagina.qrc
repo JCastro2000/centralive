@@ -3,5 +3,6 @@
     <file>index.html</file>
     <file>estilo.css</file>
     <file>pagina.js</file>
+    <file alias="centralive.png">../../recursos/iconos/centralive.png</file>
   </qresource>
 </RCC>

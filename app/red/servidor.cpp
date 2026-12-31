@@ -167,7 +167,10 @@ public:
 	Oyente(MandosRemotos &mandos, QObject *ventana, const QString &carpeta, const Limites &limites)
 		: mandos_(mandos), ventana_(ventana), carpeta_(carpeta), limites_(limites)
 	{
-		QFile pagina(u":/web/index.html"_s), estilo(u":/web/estilo.css"_s), programa(u":/web/pagina.js"_s);
+		QFile pagina(u":/web/index.html"_s), estilo(u":/web/estilo.css"_s), programa(u":/web/pagina.js"_s),
+			icono(u":/web/centralive.png"_s);
+		if (icono.open(QIODevice::ReadOnly))
+			fijos_.insert("/centralive.png", {"image/png", icono.readAll()});
 		if (pagina.open(QIODevice::ReadOnly) && estilo.open(QIODevice::ReadOnly) && programa.open(QIODevice::ReadOnly)) {
 			fijos_.insert("/", {"text/html; charset=utf-8", pagina.readAll()});
 			fijos_.insert("/estilo.css", {"text/css; charset=utf-8", estilo.readAll()});

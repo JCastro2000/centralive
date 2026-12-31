@@ -21,7 +21,7 @@ QString guardarClave(const QString &ruta, const QString &clave)
 	QByteArray datos = clave.toUtf8();
 	DATA_BLOB entra = {DWORD(datos.size()), reinterpret_cast<BYTE *>(datos.data())};
 	DATA_BLOB sale = {};
-	if (!CryptProtectData(&entra, L"Transmision", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &sale))
+	if (!CryptProtectData(&entra, L"Centralive", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &sale))
 		return u"Windows no pudo cifrar la clave."_s;
 	QSaveFile archivo(ruta);
 	const bool bien = archivo.open(QIODevice::WriteOnly) &&
@@ -59,7 +59,7 @@ QString cifrarTexto(const QString &texto)
 	QByteArray datos = texto.toUtf8();
 	DATA_BLOB entra = {DWORD(datos.size()), reinterpret_cast<BYTE *>(datos.data())};
 	DATA_BLOB sale = {};
-	if (!CryptProtectData(&entra, L"Transmision", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &sale))
+	if (!CryptProtectData(&entra, L"Centralive", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &sale))
 		return {};
 	const QByteArray cifrado(reinterpret_cast<const char *>(sale.pbData), qsizetype(sale.cbData));
 	LocalFree(sale.pbData);

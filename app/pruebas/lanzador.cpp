@@ -44,7 +44,7 @@ int wmain(int argc, wchar_t **argv)
 	// Sin carteles de error de Windows, que saldrían a la vista. Los hijos lo heredan.
 	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
 
-	std::wstring nombre = L"TransmisionPruebas-" + std::to_wstring(GetCurrentProcessId());
+	std::wstring nombre = L"CentralivePruebas-" + std::to_wstring(GetCurrentProcessId());
 	const HDESK escritorio = CreateDesktopW(nombre.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
 	if (!escritorio) {
 		std::fprintf(stderr, "No se pudo crear el escritorio aparte (%lu)\n", GetLastError());
