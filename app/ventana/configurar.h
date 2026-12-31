@@ -10,6 +10,7 @@
 
 struct Salida;
 class Ventana;
+class PaginaCanal;
 class QLineEdit;
 class QStackedWidget;
 class QVBoxLayout;
@@ -41,6 +42,7 @@ private:
 	void llenarAtajos(const QString &accion);
 	void ponerAtajo(const QString &accion, int cual, const QString &teclas);
 	QHash<QString, QWidget *> filasAtajos_;
+	PaginaCanal *canal_ = nullptr;
 	QSet<QString> apagados_; // Los «en segundo plano» que se apagaron solos.
 
 	void paginaAmbiente(QVBoxLayout *en);

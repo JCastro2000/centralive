@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/canal">
+    <file alias="guia.md">../../docs/CANAL_YOUTUBE.md</file>
+  </qresource>
+</RCC>

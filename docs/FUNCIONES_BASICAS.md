@@ -107,6 +107,10 @@ Comparado el 22-12-2026 con OBS 33.0.3 (sus 102 acciones de menú, 153 textos de
 | Avisos: poco disco, conexión inestable, equipo sobrecargado | 🟦 |
 | Reconexión automática | 🟦 |
 | Comprobación previa: clave, internet, audio, disco, cámaras y sala, con botón de prueba | 🟦 falta con la mesa y cámaras reales |
+| Canal de YouTube: conectar con la cuenta propia y crear el directo al transmitir con su título y miniatura, o ponérselos al que ya espera ([guía](CANAL_YOUTUBE.md)) | 🟦 probado con un YouTube fingido; falta con una cuenta real |
+| Programa especial elegido a mano, ahora o preparado para una fecha | 🟦 falta con una cuenta real |
+| Miniatura que se comprueba y se ajusta sola, con recorte o fondo desenfocado | 🟦 falta probar una foto HEIC de un teléfono |
+| Lista de preparación al abrir e indicador «Preparado» en la barra; cada cámara con imagen, sin ella, congelada o en negro | 🟦 falta con cámaras reales |
 | No dejar cerrar el programa al aire sin confirmar | 🟦 |
 | Impedir que el PC o las pantallas se suspendan | 🟦 |
 | Si se cierra de golpe: reabre el proyecto y ofrece seguir transmitiendo | 🟨 falta probar un cierre real |

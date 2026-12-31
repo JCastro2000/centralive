@@ -93,6 +93,8 @@ El módulo `obs-browser` con Chromium agrega unos 400 MB al programa instalado (
 
 CTest completo tarda unos 175 segundos: las de transmisión, cambios, fuentes, tipos, audio, apoyo (aviso de patente, atajos e informe), himnos (himnos y Biblia), extras, cámara e inicio corren a la vez (`lanzador.exe --juntos`), y por eso aparecen como una sola.
 
+`pruebas_canal` (unos 15 segundos, sin ventanas ni motor) prueba la conexión con el canal de YouTube, los horarios y las miniaturas contra un Google y un YouTube fingidos en `127.0.0.1` (`app/pruebas/youtube_falso.h`): nada sale del PC ni abre el navegador. `pruebas_preparacion` (con `lanzador.exe`, dentro de las que corren a la vez) prueba la página de preparación y la del canal en la ventana; con una carpeta como argumento guarda capturas.
+
 `pruebas_camara` (unos 80 segundos) maneja la cámara PTZ contra una cámara inventada en `127.0.0.1` (`app/pruebas/camara_falsa.h`), que puede callarse, tardar, perder paquetes o responder errores: la conexión, la parada garantizada, la página, las posiciones y el cambio a la cámara general. La búsqueda se prueba con una lista de direcciones puesta por la prueba: ningún paquete sale del PC. Como las demás con ventana, corre con `lanzador.exe`, y con una carpeta como argumento guarda capturas. Los mensajes VISCA y el ritmo de las órdenes se prueban sin red dentro de `pruebas_nucleo`.
 
 Para probar a mano sin cámara queda `pruebas/simuladores/camara_visca.py` (`python -I camara_visca.py`; en el programa, IP `127.0.0.1` y puerto 5678).

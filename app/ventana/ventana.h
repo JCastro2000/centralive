@@ -30,6 +30,7 @@ class Mezclador;
 class ControlPtz;
 class PaginaCamara;
 class PantallaConfiguracion;
+class Preparacion;
 class PanelCulto;
 class PanelLateral;
 class Teclado;
@@ -56,6 +57,8 @@ public:
 	~Ventana() override;
 
 	Dialogos dialogos;
+	// Las pruebas ponen aquí un envío fingido: con YouTube nada puede salir del equipo.
+	std::function<QString(const DestinoEmision &destino, bool *falloCodificador)> arrancarEmision;
 
 	// Abre el último proyecto, o uno vacío. Pregunta si no se puede.
 	void abrirInicial();
@@ -74,6 +77,7 @@ public:
 
 	// Transmisión.
 	void iniciarTransmision();
+	void emitir(); // Ya preparado lo de YouTube.
 	void detenerTransmision();
 	// El título del aviso más grave de arriba, o vacío; y los de todos los visibles.
 	QString alerta() const;
@@ -155,6 +159,11 @@ public:
 
 	Actualizador &actualizador() { return *actualizador_; }
 
+	// La lista de preparación y el canal de YouTube (ventana/preparacion.cpp).
+	Preparacion &preparacion() { return *preparacion_; }
+	// El paso «Control de juego» de la preparación; lo pone quien maneje el control.
+	std::function<std::optional<Comprobacion>()> controlDeJuego;
+
 	PanelLateral &lateral() { return *lateral_; }
 	// El orden del culto. La cámara y el seguimiento se conectan en sus «Mandos».
 	PanelCulto &culto() { return *culto_; }
@@ -174,6 +183,7 @@ protected:
 private:
 	// Los teléfonos usan la sesión, los avisos y la bóveda como la propia ventana.
 	friend class Telefonos;
+	friend class Preparacion;
 	// Un archivo de «Recibidos» que el operador acepta. Falso si no se admite.
 	bool agregarRecibido(const QString &ruta, const QString &nombre);
 	void pintarRecibidos(int cuantos);
@@ -246,7 +256,8 @@ private:
 	void alternarTransmision();
 	void ofrecerSeguir();
 	bool empezarGrabacion();
-	QList<Comprobacion> comprobaciones();
+	// «deFondo» es la revisión periódica: no mira el disco cada vez.
+	QList<Comprobacion> comprobaciones(bool deFondo = false);
 	void capturarSalida(const QUuid &id);
 	void usarPerfil();
 	void fijarAviso(const Aviso &aviso);
@@ -303,6 +314,7 @@ private:
 	QList<Aviso> fijos_;
 	// Cuándo se ocultó cada uno de los pasajeros.
 	QHash<QString, QElapsedTimer> ocultos_;
+	bool preparandoEmision_ = false;
 	bool mesaOculta_ = false; // Hasta transmitir o grabar.
 	QList<Aviso> pasajeros_;
 	QFrame *bandaAlerta_ = nullptr;
@@ -327,6 +339,7 @@ private:
 	PanelCulto *culto_ = nullptr;
 	std::unique_ptr<Teclado> teclado_;
 	std::unique_ptr<Telefonos> telefonos_;
+	std::unique_ptr<Preparacion> preparacion_;
 	QPushButton *botonRecibidos_ = nullptr;
 	QPushButton *botonTelefonos_ = nullptr;
 	// El estado de la mesa, siempre arriba.

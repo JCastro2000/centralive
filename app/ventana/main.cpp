@@ -17,6 +17,7 @@
 #include "instancia.h"
 #include "midi_entrada.h"
 #include "mando_lector.h"
+#include "preparacion.h"
 #include "ventana.h"
 
 #include <QApplication>
@@ -174,6 +175,9 @@ int main(int argc, char **argv)
 			ventana.iniciarMando(std::make_unique<FuenteSdl>());
 			ventana.asistenteSiPrimeraVez();
 			ventana.actualizador().buscar();
+			// Solo el programa de verdad toca el canal de YouTube.
+			if (!deEjemplo)
+				ventana.preparacion().iniciar();
 		}
 	}
 

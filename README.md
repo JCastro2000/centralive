@@ -4,7 +4,7 @@ Programa para transmitir en vivo y proyectar en la sala desde un solo PC, con c�
 
 - **Versión base:** OBS Studio 33.0.3
 - **Plataforma:** Windows x64
-- **Estado:** en desarrollo, todavía sin versión para descargar. Las funciones pedidas están hechas, salvo el canal de YouTube con su lista de preparación, que está en marcha. Probado dentro del PC con aparatos simulados; falta la prueba en la iglesia con cámaras, mesa, proyector, teléfonos y YouTube reales
+- **Estado:** en desarrollo, todavía sin versión para descargar. Las funciones pedidas están hechas. Probado dentro del PC con aparatos simulados; falta la prueba en la iglesia con cámaras, mesa, proyector, teléfonos y YouTube reales
 
 ## Carpetas
 

@@ -1,5 +1,7 @@
 #include "configurar.h"
 
+#include "canal_pagina.h"
+
 #include "estilo.h"
 #include "mando.h"
 #include "mando_pagina.h"
@@ -39,6 +41,7 @@ struct Seccion {
 constexpr Seccion lasSecciones[] = {
 	{"general", "General", "Cómo se comporta el programa."},
 	{"emision", "Emisión", "A dónde se transmite y qué hacer si se corta."},
+	{"canal", "Canal de YouTube", "Prepara el título y la miniatura de cada transmisión al abrir el programa."},
 	{"codificacion", "Codificación", "Cómo se comprime el video que se transmite."},
 	{"grabacion", "Grabación", "Dónde y cómo se guarda lo que se graba."},
 	{"video", "Video", "Resolución, cuadros y color de lo que se produce."},
@@ -362,6 +365,11 @@ bool PantallaConfiguracion::aplicar()
 	error_->setText(motivo);
 	if (!motivo.isEmpty())
 		return false;
+	if (canal_)
+		if (const QString fallo = canal_->aplicar(); !fallo.isEmpty()) {
+			error_->setText(fallo);
+			return false;
+		}
 	if (mesa_ != mesaAntes_)
 		ventana_.ponerMesa(mesa_);
 	if (entradaAmbiente_ != entradaAmbienteAntes_)
@@ -632,6 +640,9 @@ QWidget *PantallaConfiguracion::pagina(const QString &seccion)
 			QMetaObject::invokeMethod(&ventana_, [v = &ventana_] { v->abrirAsistente(); }, Qt::QueuedConnection);
 		});
 		f->addRow(preparar);
+	} else if (seccion == u"canal"_s) {
+		canal_ = new PaginaCanal(ventana_);
+		en->addWidget(canal_);
 	} else if (seccion == u"emision"_s) {
 		QFormLayout *f = formulario(en, u"Destino"_s);
 		campoLista(f, u"Servicio"_s, u"servicio"_s,

@@ -83,6 +83,7 @@ Dialogos::Dialogos()
 		explorador.startDetached();
 	};
 	redes = redesDelEquipo;
+	copiar = [](const QString &texto) { QGuiApplication::clipboard()->setText(texto); };
 	portapapeles = [] {
 		Portapapeles p;
 		const QMimeData *datos = QGuiApplication::clipboard()->mimeData();

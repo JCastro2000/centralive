@@ -62,6 +62,9 @@ struct Mesa {
 	bool alerta = false;
 	Vigilancia::Motivo motivo = Vigilancia::Motivo::Bien;
 	qint64 sinSenalMs = 0;
+	// Se ha oído algo en los últimos segundos; callada no es un fallo.
+	bool suena = false;
+	qint64 sonoEnMs = -1;
 };
 
 // Para los medidores: el pico desde la lectura anterior, ya con el volumen.

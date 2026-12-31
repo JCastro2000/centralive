@@ -1,5 +1,8 @@
 #include "ventana.h"
 
+#include "canal_youtube.h"
+#include "preparacion.h"
+
 #include "asistente.h"
 #include "atajos.h"
 #include "camara_control.h"
@@ -99,6 +102,7 @@ Ventana::Ventana(Motor &motor, const QString &configuracion)
 	asentarMidi_.setSingleShot(true);
 	asentarMidi_.setInterval(600);
 	connect(&asentarMidi_, &QTimer::timeout, this, [this] { asentarVolumenesMidi(); });
+	preparacion_ = std::make_unique<Preparacion>(*this);
 	armar();
 	// Antes de que Qt mueva la vista a otra pantalla.
 	connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this](QScreen *quitada) {
@@ -151,6 +155,8 @@ Ventana::~Ventana()
 	motor_.alPaginaCaida = nullptr;
 	motor_.detenerTransmision();
 	motor_.detenerGrabacion();
+	// Usa el motor y la ventana: lo primero.
+	preparacion_.reset();
 	// Antes que nada: el servidor y las descargas piden cosas a la ventana.
 	telefonos_.reset();
 	// El orden usa la cámara: se suelta antes.
@@ -271,7 +277,7 @@ void Ventana::armar()
 	auto *pegar = new QShortcut(QKeySequence::Paste, this);
 	pegar->setContext(Qt::WindowShortcut);
 	connect(pegar, &QShortcut::activated, this, [this] {
-		if (!editor_ && pantallas_->currentIndex() == 0)
+		if (!editor_ && pantallas_->currentIndex() == 0 && !preparacion_->abierta())
 			telefonos_->pegar();
 	});
 	abajo->addWidget(boveda_, 1);
@@ -405,6 +411,7 @@ QWidget *Ventana::armarBarra()
 	connect(siguiendo, &QPushButton::clicked, this, [this] { control_->seguimiento(false); });
 	control_->alCambiarSeguimiento = [this, siguiendo] { siguiendo->setVisible(control_->seguimiento()); };
 	fila->addWidget(siguiendo);
+	fila->addWidget(preparacion_->indicador());
 	auto *camara = Estilo::boton(u"Cámara"_s, "", u"Mover la cámara PTZ y sus posiciones"_s);
 	camara->setObjectName(u"abrirCamara"_s);
 	connect(camara, &QPushButton::clicked, this, [this] { abrirCamara(); });
@@ -830,7 +837,10 @@ void Ventana::actualizar()
 										 : u"Sin grabar y sin transmitir"_s);
 	// Al aire basta el estado: la barra tiene que caber con todo encendido.
 	const QString destino = config_.servicio == u"youtube"_s ? u" a YouTube"_s : QString();
-	transmitir_->setText(!emite ? u"Transmitir"_s + destino : fase);
+	transmitir_->setText(preparandoEmision_ ? u"Preparando YouTube…"_s
+						 : !emite            ? u"Transmitir"_s + destino
+											 : fase);
+	transmitir_->setEnabled(!preparandoEmision_);
 	Estilo::marcar(logoYouTube_, "activo", motor_.tapa(Salidas::youtube) == Tapa::Logo ? u"negro"_s : QString());
 	Estilo::marcar(logoSala_, "activo", motor_.tapa(Salidas::sala) == Tapa::Logo ? u"negro"_s : QString());
 
@@ -1550,7 +1560,7 @@ void Ventana::usarPerfil()
 	const QString motivo = motor_.aplicarConfiguracion(c);
 	config_ = motivo.isEmpty() ? c : motor_.configuracion();
 	actualizador_->ponerDireccion(config_.actualizaciones);
-	motor_.ocultar({clave()});
+	motor_.ocultar(QStringList{clave()} + preparacion_->canal().secretos());
 	ponerAtajos();
 	control_->configurar();
 	if (mando_)
@@ -2076,7 +2086,7 @@ void Ventana::abrirFiltros(const QUuid &id)
 
 // ---- Transmisión ---------------------------------------------------------------
 
-QList<Comprobacion> Ventana::comprobaciones()
+QList<Comprobacion> Ventana::comprobaciones(bool deFondo)
 {
 	QList<Comprobacion> lista;
 	const bool youtube = config_.servicio == u"youtube"_s;
@@ -2099,6 +2109,7 @@ QList<Comprobacion> Ventana::comprobaciones()
 	} else {
 		servicio.detalle = youtube ? u"Clave guardada."_s : u"Servidor configurado."_s;
 	}
+	servicio.clave = u"servicio"_s;
 	lista.append(servicio);
 
 	Comprobacion internet{u"Internet"_s, {}, true, false, u"Configurar"_s, irA("emision")};
@@ -2115,6 +2126,7 @@ QList<Comprobacion> Ventana::comprobaciones()
 	} else {
 		internet.detalle = u"No se puede probar sin transmitir."_s;
 	}
+	internet.clave = u"internet"_s;
 	lista.append(internet);
 
 	const qint64 libres = dialogos.discoLibre(carpetaGrabaciones());
@@ -2123,37 +2135,49 @@ QList<Comprobacion> Ventana::comprobaciones()
 	lista.append({u"Disco"_s,
 				  u"%1 GB libres, unas %2 horas."_s.arg(libres / 1000000000).arg(libres / porHora),
 				  libres >= 10000000000LL && libres >= porHora, false, u"Cambiar carpeta"_s, irA("grabacion")});
+	lista.last().clave = u"disco"_s;
 
-	const QStringList faltan = proyecto_->archivosQueFaltan();
+	const QStringList faltan = preparacion_->faltan(deFondo);
 	lista.append({u"Archivos"_s,
 				  faltan.isEmpty() ? u"Están todos."_s
 								   : u"Faltan %1: %2"_s.arg(faltan.size()).arg(QFileInfo(faltan.first()).fileName()),
 				  faltan.isEmpty(), false, u"Buscar"_s, [this] { buscarFaltantes(); }});
+	lista.last().clave = u"archivos"_s;
+	lista.last().alPreparar = !faltan.isEmpty();
 
-	QStringList sinImagen;
-	QUuid primeraSinImagen;
-	int camaras = 0;
+	// Cada cámara por separado: que lleguen cuadros nuevos, no solo que la fuente exista.
 	for (const Entrada &e : proyecto_->entradas()) {
-		if (e.contenido.tipo != TipoContenido::Camara)
+		if (e.contenido.tipo != TipoContenido::Camara && e.contenido.tipo != TipoContenido::CamaraRed)
 			continue;
-		++camaras;
-		if (!motor_.camaraResponde(e.id)) {
-			sinImagen.append(e.nombre);
-			primeraSinImagen = e.id;
+		const auto vista = preparacion_->vigia().estado(e.id);
+		const bool responde = motor_.camaraResponde(e.id);
+		using Estado = ImagenCamara::Estado;
+		Comprobacion camara{e.nombre, u"Llega imagen."_s, true, false, u"Revisar"_s,
+							[this, id = e.id] { abrirAjustes(id); }};
+		camara.clave = u"camara"_s;
+		if (vista == Estado::Congelada) {
+			camara.bien = false;
+			camara.detalle = u"La imagen está congelada: no llegan cuadros nuevos."_s;
+		} else if (vista == Estado::Negro) {
+			camara.bien = false;
+			camara.detalle = u"Llega la imagen en negro. Revisa la tapa del lente y si está encendida."_s;
+		} else if (vista == Estado::Sin || (!vista && !responde)) {
+			camara.bien = false;
+			camara.detalle = u"No llega imagen. Revisa si está encendida y su cable."_s;
+		} else if (vista == Estado::Comprobando) {
+			camara.pendiente = true;
+			camara.detalle = u"Comprobando…"_s;
 		}
+		lista.append(camara);
 	}
-	lista.append({u"Cámaras"_s,
-				  !sinImagen.isEmpty() ? u"Sin imagen: %1"_s.arg(sinImagen.join(u", "_s))
-				  : camaras            ? u"Todas dan imagen."_s
-									   : u"El proyecto no tiene cámaras."_s,
-				  sinImagen.isEmpty(), false, u"Revisar"_s,
-				  [this, primeraSinImagen] { abrirAjustes(primeraSinImagen); }});
 
 	const Mesa mesa = motor_.mesa();
 	const Entrada *deLaMesa = proyecto_->buscar(proyecto_->mesa());
 	const QString comoMesa = deLaMesa ? deLaMesa->nombre : QString();
 	lista.append({u"Mesa de sonido"_s,
-				  mesa.estado == EstadoMesa::Bien         ? u"Llega señal de «%1»."_s.arg(comoMesa)
+				  mesa.estado == EstadoMesa::Bien && !mesa.suena
+					  ? u"«%1» está conectada, en silencio."_s.arg(comoMesa)
+				  : mesa.estado == EstadoMesa::Bien       ? u"Llega señal de «%1»."_s.arg(comoMesa)
 				  : mesa.estado == EstadoMesa::SinSenal   ? u"No llega señal de «%1»."_s.arg(comoMesa)
 				  : mesa.estado == EstadoMesa::Silenciada ? u"«%1» está silenciada."_s.arg(comoMesa)
 				  : mesa.estado == EstadoMesa::Comprobando
@@ -2161,6 +2185,7 @@ QList<Comprobacion> Ventana::comprobaciones()
 					  : u"No se ha dicho cuál entrada es la mesa."_s,
 				  mesa.estado == EstadoMesa::Bien, false, u"Revisar"_s,
 				  [this] { abrirConfiguracion(u"audio"_s); }});
+	lista.last().clave = u"mesa"_s;
 	// Lo que de verdad se oyó en la mezcla en los últimos tres segundos.
 	const double pico = motor_.picoRecienteDb();
 	const QString nivel = u"%1 dB"_s.arg(qRound(pico));
@@ -2171,15 +2196,27 @@ QList<Comprobacion> Ventana::comprobaciones()
 							   : u"Suena: pico de %1."_s.arg(nivel),
 				  !proyecto_->generalSilenciado() && pico >= -50 && pico <= -1, false, u"Revisar"_s,
 				  [this] { mostrarMezclador(); }});
+	lista.last().alPreparar = false; // Antes de empezar el culto, el silencio es normal.
 
 	const bool algo = !sesion_->alAire(Salidas::youtube).isNull() && !sesion_->enNegro(Salidas::youtube);
 	lista.append({u"Imagen en YouTube"_s,
 				  algo ? u"Hay algo puesto."_s : u"No hay nada puesto: se transmitiría en negro."_s, algo, false,
 				  u"Volver a la bóveda"_s, [] {}});
+	lista.last().alPreparar = false;
 
 	lista.append({u"Sala"_s,
 				  salidaSala_->visible() ? u"Se está mostrando en su pantalla."_s : u"La sala no está abierta."_s,
 				  salidaSala_->visible(), false, u"Elegir monitor"_s, [this] { monitorSala_->click(); }});
+	lista.last().clave = u"sala"_s;
+	// Sin pantalla para la sala, no es un paso que falte.
+	lista.last().alPreparar =
+		salidaSala_->visible() || !salidaSala_->monitorRecordado().isEmpty() || dialogos.monitores().size() > 1;
+	if (controlDeJuego)
+		if (std::optional<Comprobacion> control = controlDeJuego()) {
+			control->clave = u"control"_s;
+			lista.append(*control);
+		}
+	preparacion_->agregarComprobaciones(lista);
 	return lista;
 }
 
@@ -2207,6 +2244,26 @@ void Ventana::alternarTransmision()
 
 void Ventana::iniciarTransmision()
 {
+	// Ya se está preparando YouTube: un segundo clic no empieza otra.
+	if (preparandoEmision_)
+		return;
+	CanalYoutube &canal = preparacion_->canal();
+	if (!canal.necesitaPreparar()) {
+		emitir();
+		return;
+	}
+	// El canal crea la transmisión si hace falta; a los pocos segundos se emite igual.
+	preparandoEmision_ = true;
+	actualizar();
+	canal.antesDeEmitir([this] {
+		preparandoEmision_ = false;
+		emitir();
+		actualizar();
+	});
+}
+
+void Ventana::emitir()
+{
 	const DestinoEmision destino = destinoDe(config_, clave());
 	if (config_.servicio == u"youtube"_s && destino.clave.isEmpty()) {
 		const QString ilegible = claveIlegible();
@@ -2215,7 +2272,8 @@ void Ventana::iniciarTransmision()
 		return;
 	}
 	bool falloCodificador = false;
-	QString motivo = motor_.transmitir(destino, &falloCodificador);
+	QString motivo = arrancarEmision ? arrancarEmision(destino, &falloCodificador)
+									 : motor_.transmitir(destino, &falloCodificador);
 	if (!motivo.isEmpty() && falloCodificador &&
 		dialogos.confirmar(this, u"No arrancó el codificador"_s,
 						   u"%1\n\n¿Transmitir con x264, que usa el procesador?"_s.arg(motivo), u"Usar x264"_s)) {
@@ -2231,6 +2289,9 @@ void Ventana::iniciarTransmision()
 		return;
 	}
 	repeticionSola();
+	preparacion_->canal().emisionEmpezada();
+	// Al aire se trabaja viendo los monitores.
+	preparacion_->ocultar();
 	// Si el programa se cierra de golpe, al volver se ofrece seguir.
 	ajustes_.setValue(u"transmitiendo"_s, true);
 	ajustes_.sync();
@@ -2245,6 +2306,7 @@ void Ventana::detenerTransmision()
 {
 	const bool habia = motor_.transmitiendo();
 	motor_.detenerTransmision();
+	preparacion_->canal().emisionTerminada();
 	ajustes_.setValue(u"transmitiendo"_s, false);
 	if (habia && sesion_)
 		actualizar();
@@ -2597,6 +2659,19 @@ void Ventana::iniciarMando(std::unique_ptr<FuenteMandos> fuente)
 	entorno.avisar = [this](const QString &texto) { avisar(texto); };
 	entorno.enPrimerPlano = [] { return QApplication::activeWindow() != nullptr; };
 	mando_ = std::make_unique<ControlMando>(std::move(fuente), *control_, std::move(entorno));
+	// Su paso en la preparación, solo si hay un control o algo que arreglar.
+	controlDeJuego = [this]() -> std::optional<Comprobacion> {
+		const QString cual = mando_ ? mando_->texto() : QString();
+		const QString problema = mando_ ? mando_->problema() : QString();
+		if (cual.isEmpty() && problema.isEmpty())
+			return std::nullopt;
+		return Comprobacion{u"Control de juego"_s,
+							problema.isEmpty() ? u"Conectado: "_s + cual : problema,
+							problema.isEmpty(),
+							false,
+							u"Revisar"_s,
+							[this] { abrirConfiguracion(u"mando"_s); }};
+	};
 }
 
 QString Ventana::guardarMando(const QJsonObject &mando)
@@ -2681,6 +2756,9 @@ bool Ventana::admiteAtajo(const QString &accion) const
 		return false;
 	if (accion == u"automatizacion:cancelar"_s)
 		return culto_->corriendo();
+	// Con la lista de preparación delante no se lanza nada que no se ve.
+	if (preparacion_->abierta())
+		return false;
 	return !editor_ || accion == u"deshacer"_s || accion == u"rehacer"_s;
 }
 
@@ -2897,7 +2975,7 @@ void Ventana::guardarInforme()
 	Informe::Privado privado{{}, QDir::homePath(), qEnvironmentVariable("USERNAME")};
 	QStringList &s = privado.secretos;
 	// El servidor propio, también sin la dirección alrededor.
-	s << config_.ptzIp;
+	s << config_.ptzIp << preparacion_->canal().secretos();
 	s << clave() << config_.servidor << QUrl(config_.servidor).host() << config_.usuario << lateral_->recientes();
 	for (const QString &perfil : perfiles_.nombres())
 		s << leerClave(perfiles_.base(perfil) + u".clave"_s);

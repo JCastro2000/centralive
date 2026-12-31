@@ -84,7 +84,7 @@ bool antesDeTransmitir(QWidget *parent, const std::function<QList<Comprobacion>(
 			}
 			marco->setProperty("titulo", c.titulo);
 			filas->addWidget(marco);
-			const auto pintar = [marco, punto, detalle, ir](bool bien, const QString &texto) {
+			const auto pintar = [marco, punto, detalle, ir, opcional = c.opcional](bool bien, const QString &texto) {
 				marco->setStyleSheet(
 					u"#comprobacion { background: #2c2e34; border: 1px solid %1; border-radius: 5px; }"_s.arg(
 						bien ? u"#43464e"_s : u"#ff9a1f"_s));
@@ -92,7 +92,7 @@ bool antesDeTransmitir(QWidget *parent, const std::function<QList<Comprobacion>(
 				detalle->setText(texto);
 				marco->setProperty("bien", bien);
 				if (ir)
-					ir->setVisible(!bien);
+					ir->setVisible(!bien || opcional);
 			};
 			if (!c.probar) {
 				pintar(c.bien, c.detalle);

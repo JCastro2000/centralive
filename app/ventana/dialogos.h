@@ -62,6 +62,7 @@ struct Dialogos {
 	std::function<QList<Red>()> redes;
 	// Lo que haya copiado, para pegarlo en «Recibidos».
 	std::function<Portapapeles()> portapapeles;
+	std::function<void(const QString &texto)> copiar;
 
 	// Verdadero si se contesta que sí.
 	bool confirmar(QWidget *parent, const QString &titulo, const QString &texto, const QString &si) const;

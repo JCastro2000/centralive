@@ -8,6 +8,7 @@
 #include "camara_falsa.h"
 #include "mando_control.h"
 #include "mando_ensenar.h"
+#include "transmitir.h"
 
 #include <SDL3/SDL.h>
 
@@ -559,6 +560,8 @@ int main(int argc, char *argv[])
 		p->ventana->iniciarMando(std::move(nueva));
 		COMPROBAR(llega([] { return mando().foto().listo; }, 5000));
 		COMPROBAR(mando().foto().error.isEmpty() && mando().foto().mandos.isEmpty() && mando().texto().isEmpty());
+		// Sin control, la lista de preparación no lo nombra.
+		COMPROBAR(!p->ventana->controlDeJuego());
 
 		// Se conecta después de abrir y con la palanca ya inclinada.
 		auto a = std::make_unique<Mandito>("Control de prueba");
@@ -566,6 +569,9 @@ int main(int argc, char *argv[])
 		COMPROBAR(nada(550));
 		a->palanca(0);
 		asentar();
+
+		const auto paso = p->ventana->controlDeJuego();
+		COMPROBAR(paso && paso->bien && paso->detalle == u"Conectado: Control de prueba"_s);
 
 		probarMovimiento(*a);
 		probarCortes(*a);

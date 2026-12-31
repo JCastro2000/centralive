@@ -118,6 +118,19 @@ Necesitas a alguien que camine por la plataforma.
 | [ ] Avanza con "Siguiente" | Pone cada himno, cita o entrada |
 | [ ] Prepara la automatización "Himno" y ejecútala | El público no ve la PTZ moviéndose |
 
+## Canal de YouTube (antes de la parte 10)
+
+Hazlo primero con la privacidad "Oculta". La conexión con Google toma unos 15 minutos y conviene dejarla lista en casa.
+
+| Qué probar | Qué debe pasar |
+|---|---|
+| [ ] "Configuración", "Canal de YouTube": conecta con la guía | Muestra el nombre de su canal |
+| [ ] Pon nombre, horario y miniatura a cada programa | La vista previa del título lleva la fecha |
+| [ ] Elige una imagen muy pesada como miniatura | Dice "Ajustada: de ... a ..." |
+| [ ] "Cambiar programa", especial, y transmite | Sale un solo directo, con ese título y esa miniatura |
+| [ ] Detén, espera 2 minutos y transmite otro programa | Sale un directo distinto con la misma clave |
+| [ ] Abre YouTube Studio | Anota si quedó algún directo de más: |
+
 ## 10. Transmitir y grabar (10 min)
 
 | Qué probar | Qué debe pasar |

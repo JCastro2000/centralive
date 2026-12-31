@@ -2307,6 +2307,9 @@ void Motor::vigilarMesa(qint64 ahora)
 		muestra.pico = fuente->toma->picoSenal.exchange(0);
 	}
 	const bool reiniciar = vigilancia_.mirar(ahora, muestra);
+	if (muestra.pico > 0.003f) // Unos -50 dB.
+		mesa_.sonoEnMs = ahora;
+	mesa_.suena = mesa_.sonoEnMs >= 0 && ahora - mesa_.sonoEnMs < 3000;
 	const Proyecto &p = sesion_->proyecto();
 	const bool silenciada = !entrada->contenido.audio || entrada->contenido.volumen <= 0 || p.generalSilenciado() ||
 							p.volumenGeneral() <= 0;

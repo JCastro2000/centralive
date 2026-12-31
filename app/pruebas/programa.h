@@ -91,6 +91,7 @@ struct Respuestas {
 	QString texto;
 	QString filtro;
 	QString mostrado;
+	QString copiado;
 	QColor color;
 	std::function<void()> alPreguntar;
 };
@@ -138,6 +139,7 @@ struct Programa {
 		d.texto = [this](QWidget *, const QString &, const QString &, bool) { return r.texto; };
 		d.color = [this](QWidget *, const QString &, const QColor &) { return r.color; };
 		d.mostrarEnCarpeta = [this](const QString &ruta) { r.mostrado = ruta; };
+		d.copiar = [this](const QString &texto) { r.copiado = texto; };
 		d.probarConexion = [](const QString &, int, std::function<void(bool)> listo) { listo(true); };
 		d.camaras = [] {
 			return QList<Motor::Camara>{{u"Cámara de prueba A"_s, u"prueba-a"_s},

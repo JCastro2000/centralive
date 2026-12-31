@@ -46,6 +46,7 @@ add_library(nucleo STATIC
   nucleo/actualizacion.cpp nucleo/ambiente.cpp nucleo/midi.cpp
   nucleo/tipos.cpp
   nucleo/visca.cpp
+  nucleo/canal.cpp nucleo/imagen_camara.cpp
   nucleo/mando.cpp nucleo/mando_ensenar.cpp)
 target_include_directories(nucleo PUBLIC nucleo)
 target_link_libraries(nucleo PUBLIC Qt6::Core)

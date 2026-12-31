@@ -33,6 +33,8 @@ Base: OBS Studio 33.0.3
 - Orden del culto, también leído desde la foto de un programa impreso, roles y automatizaciones.
 - Teléfonos por Wi-Fi con código QR y claves de Ayudante y Operador; «Recibidos» para fotos, videos y enlaces.
 - Descarga de videos con yt-dlp, que se instala aparte. Probada con una herramienta fingida.
+- Canal de YouTube: programas regulares y especial, título con la fecha, miniaturas que se ajustan solas y directo creado al transmitir. Probado solo con un YouTube simulado.
+- Lista de preparación al abrir: YouTube, audio, cámaras, sala, control y disco.
 - Página web, PowerPoint, repetición y cámara virtual.
 - Asistente para preparar un PC, vista de todas las entradas, micrófono ambiente automático en los himnos y teclado MIDI.
 - Paquete para USB y actualizaciones firmadas, estas últimas sin activar.
