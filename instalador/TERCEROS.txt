@@ -1,0 +1,25 @@
+Programas y bibliotecas de terceros incluidos
+
+- OBS Studio (libobs y sus modulos), version 33.0.3. GPLv2 o posterior.
+  Codigo: https://github.com/obsproject/obs-studio
+  Incluye el modulo del navegador (obs-browser, https://github.com/obsproject/obs-browser)
+  y la camara virtual de OBS (obs-virtualcam-module32/64.dll), tambien GPLv2 o posterior.
+- Chromium Embedded Framework, con Chromium (paginas web como entrada). Licencia BSD y las
+  de lo que lleva dentro: carpeta "cef". Codigo: https://bitbucket.org/chromiumembedded/cef
+- SQLite 3.55.0 (dentro del programa, para leer Biblias de otros programas). Dominio
+  publico. https://sqlite.org
+- Qt 6. LGPLv3 (carpeta "qt6"). Se enlaza en bibliotecas aparte, que se pueden sustituir.
+  Codigo: https://download.qt.io
+- FFmpeg, x264, libcurl, librist, SRT, libdatachannel, zlib y las demas dependencias de
+  OBS: cada una con su licencia en su carpeta. Codigo: https://github.com/obsproject/obs-deps
+- ONNX Runtime 1.24.4 (seguimiento de camara). MIT, Microsoft; avisos en
+  onnxruntime-LICENSE.txt y onnxruntime-avisos.txt. https://github.com/microsoft/onnxruntime
+- Modelo YOLOX tiny (seguimiento de camara). Apache 2.0, Megvii; aviso en
+  seguimiento-LICENCIA-YOLOX.txt. https://github.com/Megvii-BaseDetection/YOLOX
+- SDL 3.4.22 (control de juego para la camara PTZ). Licencia zlib, compatible con GPL;
+  aviso en SDL3-LICENSE.txt. https://github.com/libsdl-org/SDL
+- Bibliotecas de Microsoft Visual C++ (msvcp140, vcruntime140 y relacionadas):
+  redistribuibles segun las condiciones de Visual Studio.
+
+Este programa se distribuye bajo GPLv2 o posterior (GPL-2.0.txt). Quien lo reciba puede
+pedir el codigo fuente completo a quien se lo entrego.

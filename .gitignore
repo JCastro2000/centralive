@@ -1,0 +1,41 @@
+# Compilación
+build/
+build_*/
+out/
+dist/
+*.obj
+*.pdb
+*.exe
+*.msi
+*.zip
+
+# Editores y sistema
+.vs/
+.vscode/
+*.user
+desktop.ini
+Thumbs.db
+
+# Solo en el PC del autor
+/docs/REQUISITOS_ORIGINAL.md
+
+# Secretos
+.env
+*.pfx
+*.key
+
+# Letras y Biblias: no se suben
+/recursos/himnario/
+/recursos/biblias/
+
+# Seguimiento de cámara: scripts/descargar_seguimiento.ps1
+/recursos/seguimiento/
+
+# Control de juego (SDL): scripts/descargar_mando.ps1
+/recursos/mando/
+
+# Informes de pruebas
+/pruebas/iglesia/informe-*.txt
+
+# Clave privada con la que se firman las actualizaciones: nunca en el proyecto
+*.clave-privada

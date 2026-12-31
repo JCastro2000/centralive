@@ -1,0 +1,54 @@
+# Lo que puede haber en la compilación y qué hace con ello armar.ps1. Un .exe que no esté
+# aquí detiene el armado: se añade con su clase.
+#
+#   obligatorio     va al paquete; si falta, no se arma
+#   si-se-compila   obligatorio en cuanto exista su proyecto (.vcxproj) en la compilación
+#   opcional        va si está
+#   modulo          carpeta de core\ (además de las que carga motor.cpp), si está
+#   no              no va (pruebas y lo de OBS que no se usa); admite *
+# Lo que acompaña a un programa (tercera columna) y es obligatorio si ese programa va:
+#   junto           archivo de al lado del programa (biblioteca o modelo)
+#   licencia        su aviso, que va a la carpeta «licencias»
+#   de-windows      lo necesita, pero viene con Windows: no va en el paquete
+obligatorio    transmision.exe
+obligatorio    convertir_pdf.exe
+obligatorio    guardian_ptz.exe
+obligatorio    obs-ffmpeg-mux.exe
+# Las preguntan los módulos de OBS para saber qué codificadores tiene la tarjeta.
+obligatorio    obs-nvenc-test.exe
+obligatorio    obs-amf-test.exe
+# Para unir los videos que se descargan.
+obligatorio    ffmpeg.exe
+obligatorio    ffprobe.exe
+obligatorio    leer_foto.exe
+obligatorio    convertir_oficina.exe
+obligatorio    seguimiento.exe
+# La página web como entrada: el módulo obs-browser entero (core\obs-browser, con
+# Chromium: libcef.dll, sus .pak y locales, y este proceso de apoyo).
+obligatorio    obs-browser-page.exe
+# Seguimiento de cámara: ONNX Runtime, el modelo y sus licencias. DirectML es la de
+# Windows (10, versión 1903 o posterior).
+junto          onnxruntime.dll                     seguimiento.exe
+junto          onnxruntime_providers_shared.dll    seguimiento.exe
+junto          seguimiento_tiny.onnx               seguimiento.exe
+licencia       onnxruntime-LICENSE.txt             seguimiento.exe
+licencia       onnxruntime-avisos.txt              seguimiento.exe
+licencia       seguimiento-LICENCIA-YOLOX.txt      seguimiento.exe
+de-windows     DirectML.dll                        seguimiento.exe
+modulo         obs-browser
+# La cámara virtual viaja en core\win-dshow (obs-virtualcam-module*.dll) y
+# tls\qschannelbackend.dll con las carpetas de Qt: las copia armar.ps1.
+no             pruebas_*.exe
+no             ytdlp_falso.exe
+no             seguimiento_falso.exe
+# Los instala cada usuario desde el programa: no se reparten.
+no             yt-dlp.exe
+no             deno.exe
+no             lanzador.exe
+no             resistencia.exe
+no             medir_arrastre.exe
+no             obs64.exe
+no             obs-qsv-test.exe
+# Control de juego para la camara PTZ (scripts/descargar_mando.ps1).
+junto          SDL3.dll                            transmision.exe
+licencia       SDL3-LICENSE.txt                    transmision.exe

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Transmisión</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+
+<div id="sinConexion" role="alert" hidden>Sin conexión con el PC. Lo que toques ahora no llega.</div>
+<div id="mensaje" role="status" hidden></div>
+
+<form id="entrar" hidden>
+  <h1>Transmisión</h1>
+  <label>Tu nombre <input id="nombre" maxlength="30" autocomplete="nickname"></label>
+  <label>Clave <input id="clave" type="password" maxlength="64" required autocomplete="current-password" autocapitalize="none"></label>
+  <button class="claro">Entrar</button>
+  <p id="errorEntrar" class="aviso"></p>
+  <p class="tenue">Pide la clave a quien opera el programa. Úsalo solo en el Wi-Fi de confianza: la conexión no va cifrada.</p>
+</form>
+
+<main id="dentro" hidden>
+  <header>
+    <span id="quien"></span>
+    <button id="salir">Salir</button>
+  </header>
+
+  <section id="alAire" aria-label="Lo que está al aire"></section>
+
+  <nav>
+    <button data-pestana="orden">Orden</button>
+    <button data-pestana="enviar">Enviar</button>
+    <button data-pestana="himnos">Himnos</button>
+    <button data-pestana="biblia">Biblia</button>
+    <button data-pestana="patente">Patente</button>
+    <button data-pestana="boveda" class="operador">Bóveda</button>
+    <button data-pestana="control" class="operador">Control</button>
+  </nav>
+
+  <section data-hoja="orden">
+    <h2 id="nombreOrden"></h2>
+    <div id="marcha" class="salida" hidden>
+      <div id="textoMarcha"></div>
+      <button id="detenerAutomatizacion" class="operador">Detener</button>
+    </div>
+    <div class="botones operador">
+      <button id="ordenAnterior">Anterior</button>
+      <button id="ordenSiguiente" class="claro">Siguiente</button>
+    </div>
+    <div id="puntos" class="lista"></div>
+    <div id="automatizaciones" class="botones operador"></div>
+  </section>
+
+  <section data-hoja="enviar">
+    <p class="tenue">Llega a «Recibidos» en el PC. No se muestra hasta que allí lo acepten.</p>
+    <label class="boton claro">Enviar fotos<input id="fotos" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple hidden></label>
+    <label class="boton">Enviar un video<input id="videos" type="file" accept="video/*" hidden></label>
+    <div id="envios"></div>
+    <form id="enlace">
+      <label>Enlace de un video o una página <input id="url" type="url" inputmode="url" maxlength="2000" placeholder="https://…" required></label>
+      <button>Enviar enlace</button>
+    </form>
+    <p class="tenue">Envía solo videos propios o que tengas permiso para usar.</p>
+  </section>
+
+  <section data-hoja="himnos">
+    <form id="buscarHimno"><input id="textoHimno" placeholder="Número, título o letra" maxlength="100"><button>Buscar</button></form>
+    <p class="destinos tenue"></p>
+    <div id="himnos" class="lista"></div>
+    <h2 id="tituloHimno"></h2>
+    <div id="partes" class="lista"></div>
+    <button class="quitarLetra">Quitar la letra</button>
+  </section>
+
+  <section data-hoja="biblia">
+    <form id="buscarBiblia"><input id="textoBiblia" placeholder="Juan 3:16 o palabras" maxlength="100"><button>Buscar</button></form>
+    <p class="destinos tenue"></p>
+    <div id="versiculos" class="lista"></div>
+    <button class="quitarLetra">Quitar la letra</button>
+  </section>
+
+  <section data-hoja="patente">
+    <form id="formPatente">
+      <label>Patente <input id="patente" maxlength="12" autocapitalize="characters" autocomplete="off" required></label>
+      <button class="claro">Mostrar en la sala</button>
+    </form>
+    <button id="quitarPatente">Quitar el aviso</button>
+    <p class="tenue">Sale solo en la sala, nunca en YouTube.</p>
+  </section>
+
+  <section data-hoja="boveda" class="operador">
+    <div id="entradas"></div>
+  </section>
+
+  <section data-hoja="control" class="operador">
+    <div id="salidas"></div>
+    <div id="videosAlAire"></div>
+    <div id="camara" hidden>
+      <h2>Cámara</h2>
+      <p id="estadoCamara" class="tenue"></p>
+      <button id="alternarCamara" hidden></button>
+      <div id="posiciones" class="botones"></div>
+      <button id="detenerCamara">Detener la cámara</button>
+      <button id="seguimiento" hidden></button>
+    </div>
+  </section>
+</main>
+
+<script src="/pagina.js"></script>
+</body>
+</html>
