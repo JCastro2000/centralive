@@ -868,6 +868,8 @@ QWidget *PantallaConfiguracion::pagina(const QString &seccion)
 				});
 				f->addRow(u"Pantalla"_s, monitor);
 			}
+			if (id == Salidas::sala)
+				filasClickShare(f);
 			campoRuta(
 				f, u"Imagen del logo"_s, u"logo"_s + n, copia_.logos.value(idTexto).toString(),
 				[this] {
@@ -912,6 +914,7 @@ QWidget *PantallaConfiguracion::pagina(const QString &seccion)
 			ventana_.agregarSalida(nombre);
 			QMetaObject::invokeMethod(this, [this] { armarPaginas(); }, Qt::QueuedConnection);
 		});
+		paginaRetorno(en);
 		en->addWidget(agregar, 0, Qt::AlignLeft);
 	} else if (seccion == u"himnos"_s) {
 		int numero = 0;
@@ -1296,4 +1299,63 @@ void PantallaConfiguracion::paginaActualizaciones(QVBoxLayout *en)
 	connect(mirar, &QTimer::timeout, estado, poner);
 	mirar->start(300);
 	poner();
+}
+
+// La sala en una ventana, para que ClickShare la comparta.
+void PantallaConfiguracion::filasClickShare(QFormLayout *f)
+{
+	auto *ventana = new QCheckBox(u"En una ventana, para ClickShare"_s);
+	ventana->setObjectName(u"salaVentana"_s);
+	ventana->setChecked(ventana_.sala().monitorRecordado() == SalidaSala::enVentana);
+	connect(ventana, &QCheckBox::toggled, this, [this](bool poner) {
+		SalidaSala &sala = ventana_.sala();
+		if (poner) {
+			sala.abrirEn(SalidaSala::enVentana, false);
+		} else {
+			sala.cerrar();
+			sala.recordar({});
+		}
+	});
+	f->addRow(ventana);
+	auto *fila = new QHBoxLayout;
+	auto *frente = Estilo::boton(u"Traer al frente"_s, "", u"Para elegirla en ClickShare"_s);
+	frente->setObjectName(u"salaTraer"_s);
+	connect(frente, &QPushButton::clicked, this, [this] { ventana_.sala().traerAlFrente(); });
+	auto *ayuda = Estilo::boton(u"Cómo usarla con ClickShare…"_s);
+	ayuda->setObjectName(u"ayudaClickShare"_s);
+	connect(ayuda, &QPushButton::clicked, this, [this] {
+		if (ventana_.sala().alAyuda)
+			ventana_.sala().alAyuda();
+	});
+	fila->addWidget(frente);
+	fila->addWidget(ayuda);
+	fila->addStretch();
+	f->addRow(fila);
+}
+
+void PantallaConfiguracion::paginaRetorno(QVBoxLayout *en)
+{
+	QFormLayout *f = formulario(en, u"Retorno (pantalla del escenario)"_s);
+	auto *activo = new QCheckBox(u"Usar el retorno: enseña lo de la Sala, o algo distinto cuando se le pida"_s);
+	activo->setObjectName(u"retornoActivo"_s);
+	activo->setChecked(ventana_.retornoActivo());
+	connect(activo, &QCheckBox::toggled, this, [this](bool v) { ventana_.ponerRetorno(v); });
+	f->addRow(activo);
+	auto *pantalla = Estilo::boton(u"Elegir pantalla…"_s);
+	pantalla->setObjectName(u"monitorRetorno"_s);
+	connect(pantalla, &QPushButton::clicked, this, [this, pantalla] {
+		QMenu menu(this);
+		ventana_.retorno().llenarMenu(menu);
+		menu.exec(pantalla->mapToGlobal(QPoint(0, pantalla->height())));
+	});
+	f->addRow(u"Pantalla"_s, pantalla);
+	auto *patente = new QCheckBox(u"Mostrar también ahí el aviso de patente"_s);
+	patente->setObjectName(u"retornoPatente"_s);
+	patente->setChecked(ventana_.patenteEnRetorno());
+	connect(patente, &QCheckBox::toggled, this, [this](bool v) { ventana_.ponerPatenteEnRetorno(v); });
+	f->addRow(patente);
+	auto *nota = new QLabel(u"El retorno nunca tiene sonido propio: un video que solo esté ahí se ve sin sonido."_s);
+	nota->setWordWrap(true);
+	nota->setProperty("tenue", true);
+	f->addRow(nota);
 }

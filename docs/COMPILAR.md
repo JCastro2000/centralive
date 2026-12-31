@@ -56,6 +56,14 @@ Las pruebas de transmisión (`pruebas_transmision`, unos 40 segundos) envían a 
 
 Ninguna prueba muestra ventanas, quita el foco ni hace sonar los parlantes. Las que crean ventanas corren con `lanzador.exe` en un escritorio de Windows aparte, que nunca se muestra; `pruebas_ventana`, `pruebas_transmision`, `resistencia` y `centralive.exe --captura` o `--probar-sala` se niegan a arrancar (código 3) en el escritorio normal. CTest ya usa el lanzador y comprueba antes que los dos escritorios se distinguen.
 
+### Cierres de golpe en las pruebas
+
+Con `lanzador.exe --volcado <carpeta>` (o la variable `LANZADOR_VOLCADOS`, que `turno.ps1 probar` pone en `<compilación>\volcados`) el lanzador hace de depurador de lo que arranca y de sus hijos: si algo revienta, también por `abort` o memoria dañada, deja un `.dmp` y un `.txt` con la pila, y la escribe en la salida. `pruebas_cierres` (sin ventanas, unos 12 segundos) comprueba el volcado del programa, con el ayudante bien, muerto y colgado. `pruebas_cierre_programa` (unos 70 segundos, con `lanzador.exe`) hace caer `centralive.exe` entero y lo vuelve a abrir; usa la opción `--reventar`, que solo actúa con `--ejemplo` y fuera del escritorio del usuario.
+
+No cortes una prueba con el `timeout` de Git Bash: manda salir al proceso desde fuera.
+
+Para buscar memoria dañada: `turno.ps1 <rama>_asan configurar` y `compilar` (AddressSanitizer, `-DASAN=ON`, en su propia carpeta).
+
 La prueba de resistencia no va en CTest. El lanzador necesita la ruta completa del programa:
 
 ```powershell
@@ -89,9 +97,11 @@ El himnario no se copia al programa: se importa desde el panel «Himnos» y qued
 
 SQLite 3.55.0 (amalgama oficial de sqlite.org, dominio público) va en `app/terceros/sqlite` y solo se usa para leer Biblias de otros programas.
 
-El módulo `obs-browser` con Chromium agrega unos 400 MB al programa instalado (sin los `.pdb`) y unos 200 MB de memoria con una página abierta; no se carga hasta que se usa la primera. `convertir_oficina.exe` tiene que ir junto a `centralive.exe`. El registro de la cámara virtual está en `instalador/CAMARA_VIRTUAL.md`.
+El módulo `obs-browser` con Chromium agrega unos 400 MB al programa instalado (sin los `.pdb`) y unos 200 MB de memoria con una página abierta; no se carga hasta que se usa la primera. `convertir_oficina.exe`, `vigilante.exe` y `salida_navegador.dll` tienen que ir junto a `centralive.exe`. `vigilante.exe` duerme mientras el programa corre, sin conectarse a él; si el programa falla, este le avisa y el ayudante guarda en `volcados/`, dentro de la carpeta de datos, los tres últimos (volcado pequeño y pila, sin descargar símbolos). Si el ayudante no está o se atasca, el programa se cierra igual (espera 5 segundos como mucho). **Sin volcado:** los fallos rápidos de Windows (`__fastfail`, como memoria dañada 0xc0000374 o los 0xc0000409 que no vienen de `abort` del programa) no pasan por el programa; al volver a abrir sí se avisa del cierre inesperado. `salida_navegador.dll` evita que el módulo del navegador acabe en `abort` si el proceso sale sin apagar el motor. El registro de la cámara virtual está en `instalador/CAMARA_VIRTUAL.md`.
 
 CTest completo tarda unos 175 segundos: las de transmisión, cambios, fuentes, tipos, audio, apoyo (aviso de patente, atajos e informe), himnos (himnos y Biblia), extras, cámara e inicio corren a la vez (`lanzador.exe --juntos`), y por eso aparecen como una sola.
+
+`pruebas_retorno` (con `lanzador.exe`, dentro de las que corren a la vez) prueba el retorno y la sala en una ventana para ClickShare: píxeles de cada salida, monitor que desaparece y vuelve, ventana tapada y minimizada; la pantalla del escritorio oculto hace de segundo monitor. Con una carpeta como argumento guarda capturas.
 
 `pruebas_canal` (unos 15 segundos, sin ventanas ni motor) prueba la conexión con el canal de YouTube, los horarios y las miniaturas contra un Google y un YouTube fingidos en `127.0.0.1` (`app/pruebas/youtube_falso.h`): nada sale del PC ni abre el navegador. `pruebas_preparacion` (con `lanzador.exe`, dentro de las que corren a la vez) prueba la página de preparación y la del canal en la ventana; con una carpeta como argumento guarda capturas.
 

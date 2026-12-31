@@ -13,6 +13,7 @@
 
 #include <QElapsedTimer>
 #include <QMainWindow>
+#include <QPointer>
 #include <QSet>
 #include <QSettings>
 #include <QThread>
@@ -49,6 +50,7 @@ struct Aviso {
 
 class ControlMando;
 class FuenteMandos;
+class FranjaRetorno;
 
 class Ventana : public QMainWindow {
 public:
@@ -62,6 +64,10 @@ public:
 
 	// Abre el último proyecto, o uno vacío. Pregunta si no se puede.
 	void abrirInicial();
+	// La vez anterior el programa se cerró de golpe (ver cierres.h).
+	void avisarCierreInesperado();
+	// Windows está cerrando la sesión y lo nuestro ya quedó en orden.
+	std::function<void()> alFinDeSesion;
 	// El tamaño, la posición y si estaba maximizada. Falso si no hay nada recordado.
 	bool restaurarGeometria();
 	bool sinSuspension() const { return sinSuspension_; }
@@ -70,6 +76,19 @@ public:
 	Sesion &sesion() { return *sesion_; }
 	Telefonos &telefonos() { return *telefonos_; }
 	SalidaSala &sala() { return *salidaSala_; }
+	// El retorno, la pantalla del escenario (ventana/retorno.cpp). Con él apagado la
+	// ventana queda igual que sin él.
+	SalidaSala &retorno();
+	bool retornoActivo() const;
+	void ponerRetorno(bool activo);
+	bool patenteEnRetorno() const;
+	void ponerPatenteEnRetorno(bool poner);
+	void enviarPrevioAlRetorno();
+	void soloAlRetorno(const QUuid &id);
+	void retornoIgual();
+	void retornoNegro();
+	// Abre la sala y el retorno si así quedaron.
+	void iniciarSalidas();
 	const Proyecto &proyecto() const { return *proyecto_; }
 	const QString &ruta() const { return ruta_; }
 	QStringList recientes() const;
@@ -189,6 +208,16 @@ private:
 	void pintarRecibidos(int cuantos);
 	void pintarTelefonos(bool encendido, int conectados);
 	void armar();
+	void armarRetorno();
+	void quitarRetorno(); // Antes de apagar: su miniatura dibuja con el motor.
+	void pintarRetorno();
+	bool retornoMudo() const;
+	void agrandarRetorno();
+	void conectarSalida(SalidaSala &salida);
+	QString rotuloDeMonitor(const QString &monitor) const;
+	void comprobarSalidas(QList<Comprobacion> &lista);
+	FranjaRetorno *franja_ = nullptr;
+	QPointer<QWidget> ampliado_;
 	QWidget *armarBarra();
 	QWidget *armarMonitores();
 	QWidget *armarEstado();
@@ -239,6 +268,7 @@ private:
 	void paginaCaida(const QString &nombre, const QUuid &id, bool recargada);
 	void actualizarPagina(const QUuid &id);
 	void marcarCaidas();
+	void terminarSesion();
 	void ajustarAlto();
 	QHash<QUuid, bool> paginasCaidas_; // Si se recargó sola.
 	void comprobarWeb(const QString &clave, const QString &nombre, const QString &direccion);

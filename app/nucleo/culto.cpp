@@ -15,7 +15,8 @@ const QStringList nombresDeRol{u""_s, u"general"_s, u"ptz"_s};
 const QStringList pasos{u"lanzar"_s,  u"himno"_s,    u"versiculo"_s, u"quitarLetra"_s, u"patente"_s,
 						u"video"_s,   u"volumen"_s,  u"silencio"_s,  u"negro"_s,       u"logo"_s,
 						u"grabar"_s,  u"ptz"_s,      u"esperar"_s,   u"esperarCamara"_s,
-						u"seguimiento"_s, u"automatizacion"_s, u"alternar"_s};
+						u"seguimiento"_s, u"automatizacion"_s, u"alternar"_s,
+						u"retornoPrevio"_s, u"retornoIgual"_s, u"retornoNegro"_s};
 
 QString texto(const QUuid &id)
 {

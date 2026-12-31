@@ -91,6 +91,8 @@ Comparado el 22-12-2026 con OBS 33.0.3 (sus 102 acciones de menú, 153 textos de
 | Elegir monitor de cada salida, con botón que muestra un número en cada pantalla | 🟦 |
 | Imagen de prueba para ajustar el proyector | 🟦 |
 | Abrir la sala sola al iniciar; sin ratón ni ventanas encima | 🟨 falta probar en un segundo monitor |
+| Sala en una ventana normal para compartirla con la aplicación de ClickShare: no se minimiza, no quita el foco y sigue dibujando tapada | 🟨 falta probar con ClickShare |
+| Retorno para el escenario: sigue a la Sala o enseña otra cosa sin cambiar lo que ve la sala | 🟦 falta en un segundo monitor |
 | Vista de todas las cámaras y entradas a la vez | 🟦 falta en un segundo monitor |
 | Captura de imagen de una salida | 🟦 |
 | Cámara virtual para Zoom o Meet, con la salida que se elija (etapa 4) | 🟨 falta registrarla con el instalador y probar en Zoom o Meet |
@@ -113,7 +115,7 @@ Comparado el 22-12-2026 con OBS 33.0.3 (sus 102 acciones de menú, 153 textos de
 | Lista de preparación al abrir e indicador «Preparado» en la barra; cada cámara con imagen, sin ella, congelada o en negro | 🟦 falta con cámaras reales |
 | No dejar cerrar el programa al aire sin confirmar | 🟦 |
 | Impedir que el PC o las pantallas se suspendan | 🟦 |
-| Si se cierra de golpe: reabre el proyecto y ofrece seguir transmitiendo | 🟨 falta probar un cierre real |
+| Si se cierra de golpe: reabre el proyecto, avisa, guarda un volcado para soporte y ofrece seguir transmitiendo (nunca solo) | 🟨 falta probar un cierre real |
 | Guardar los últimos segundos (repetición) (etapa 9) | 🟦 |
 
 ## Audio (etapa 4, lo mínimo en la 2)

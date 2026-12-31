@@ -8,8 +8,12 @@
 //   --probar-sala <png>  con --captura: abre la sala dos segundos y guarda su imagen
 //   --modulos <txt>      con --captura: anota de dónde se cargó cada biblioteca, para
 //                        comprobar el paquete que se reparte
+//   --reventar <como>    solo con --ejemplo y fuera del escritorio del usuario: a los 4 s
+//                        falla a propósito («acceso», «abort» o «hilo»), para probar el
+//                        volcado y el aviso al volver a abrir
 
 #include "captura.h"
+#include "cierres.h"
 #include "ejemplo.h"
 #include "escritorio.h"
 #include "espanol.h"
@@ -31,13 +35,16 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QWindow>
+#include <util/base.h>
 #include <QScreen>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
 
 #include <cstdio>
+#include <cstdlib>
 #include <string_view>
+#include <thread>
 
 #include <psapi.h>
 
@@ -75,6 +82,18 @@ bool anotarModulos(const QString &ruta)
 	return true;
 }
 
+// Para las pruebas del volcado (--reventar).
+void reventar(const QString &como)
+{
+	const auto acceso = [] { *static_cast<volatile int *>(nullptr) = 1; };
+	if (como == u"abort"_s)
+		std::abort();
+	else if (como == u"hilo"_s)
+		std::thread(acceso).join();
+	else if (como == u"acceso"_s)
+		acceso();
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -103,8 +122,10 @@ int main(int argc, char **argv)
 	const QCommandLineOption captura(u"captura"_s, u"Guardar la ventana y salir"_s, u"png"_s);
 	const QCommandLineOption sala(u"probar-sala"_s, u"Probar la sala y guardar su imagen"_s, u"png"_s);
 	const QCommandLineOption modulos(u"modulos"_s, u"Anotar las bibliotecas cargadas"_s, u"txt"_s);
+	QCommandLineOption fallar(u"reventar"_s, u"Fallar a propósito (pruebas)"_s, u"como"_s);
+	fallar.setFlags(QCommandLineOption::HiddenFromHelp);
 	const QCommandLineOption ayuda = opciones.addHelpOption();
-	opciones.addOptions({config, ejemplo, escena, captura, sala, modulos});
+	opciones.addOptions({config, ejemplo, escena, captura, sala, modulos, fallar});
 	opciones.process(aplicacion);
 	Q_UNUSED(ayuda);
 
@@ -137,6 +158,13 @@ int main(int argc, char **argv)
 	// El instalador mira este nombre: no instala con el programa abierto.
 	CreateMutexW(nullptr, FALSE, L"CentraliveAbierta");
 
+	// Declarada antes que el motor: la marca se quita cuando este ya se ha apagado. En las
+	// revisiones no hace falta, salvo las que prueban el volcado, con su carpeta.
+	std::unique_ptr<Cierres> cierres;
+	if (!revision || (opciones.isSet(config) && opciones.isSet(ejemplo)))
+		cierres = std::make_unique<Cierres>(carpeta,
+											QCoreApplication::applicationDirPath() + u"/vigilante.exe"_s);
+
 	QString motivo;
 	const std::unique_ptr<Motor> motor = Motor::iniciar({carpeta, !revision}, &motivo);
 	if (!motor) {
@@ -145,6 +173,21 @@ int main(int argc, char **argv)
 		else
 			QMessageBox::critical(nullptr, u"Centralive"_s, motivo);
 		return 1;
+	}
+
+	// Después del motor, que pone sus manejadores. Se repite porque alguna biblioteca que se
+	// carga más tarde (navegador, controladores) puede poner el suyo encima.
+	QTimer atrapar;
+	if (cierres) {
+		atraparCierres();
+		base_set_crash_handler(
+			[](const char *, va_list, void *) {
+				avisarCierre(0xE0000002);
+				TerminateProcess(GetCurrentProcess(), 3);
+			},
+			nullptr);
+		QObject::connect(&atrapar, &QTimer::timeout, &atraparCierres);
+		atrapar.start(5000);
 	}
 
 	Ventana ventana(*motor, carpeta);
@@ -173,11 +216,13 @@ int main(int argc, char **argv)
 		else
 			ventana.showMaximized();
 	}
+	if (cierres)
+		ventana.alFinDeSesion = [&cierres] { cierres->terminarBien(); };
 	// Después de mostrarla, para que las preguntas salgan sobre ella.
 	if (!deEjemplo) {
 		ventana.abrirInicial();
 		if (!revision) {
-			ventana.sala().iniciar();
+			ventana.iniciarSalidas();
 			ventana.iniciarMidi(aparatosWinmm());
 			ventana.iniciarMando(std::make_unique<FuenteSdl>());
 			ventana.asistenteSiPrimeraVez();
@@ -186,6 +231,12 @@ int main(int argc, char **argv)
 			if (!deEjemplo)
 				ventana.preparacion().iniciar();
 		}
+	}
+	if (cierres && cierres->anteriorInesperado())
+		ventana.avisarCierreInesperado();
+	if (deEjemplo && opciones.isSet(fallar) && !enEscritorioVisible()) {
+		SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+		QTimer::singleShot(4000, &ventana, [como = opciones.value(fallar)] { reventar(como); });
 	}
 
 	bool capturado = !revision;
@@ -224,6 +275,8 @@ int main(int argc, char **argv)
 			});
 		QTimer::singleShot(4000, &ventana, [&] {
 			capturado = capturar(&ventana, rutaCaptura);
+			if (const QWidget *informe = ventana.findChild<QWidget *>(u"informeCierre"_s))
+				std::printf("aviso de cierre inesperado: %s\n", informe->isVisible() ? "visible" : "oculto");
 			std::printf("captura %s: %s\n", capturado ? "guardada" : "fallida", qPrintable(rutaCaptura));
 			if (!rutaModulos.isEmpty())
 				capturado &= anotarModulos(rutaModulos);

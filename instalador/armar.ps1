@@ -103,9 +103,12 @@ if (Test-Path "$destino\core\obs-browser\libcef.dll") {
     $cef = Get-ChildItem "$motor\.deps" -Directory -Filter 'cef_binary_*' | Sort-Object Name | Select-Object -Last 1
     if (-not $cef) { throw 'No se encuentran las licencias de Chromium (cef_binary_*)' }
     New-Item -ItemType Directory -Force "$destino\licencias\cef" | Out-Null
-    Copy-Item -LiteralPath "$($cef.FullName)\LICENSE.txt", "$($cef.FullName)\CREDITS.html" "$destino\licencias\cef"
+    Copy-Item -LiteralPath "$($cef.FullName)\LICENSE.txt" "$destino\licencias\cef"
+    # La lista de lo que lleva Chromium dentro pesa casi 20 MB sin comprimir.
+    Compress-Archive -LiteralPath "$($cef.FullName)\CREDITS.html" -DestinationPath "$destino\licencias\cef\CREDITS.zip"
 }
-foreach ($necesario in 'core\win-dshow\data\obs-virtualcam-module64.dll', 'bin\64bit\tls\qschannelbackend.dll') {
+foreach ($necesario in 'core\win-dshow\data\obs-virtualcam-module64.dll', 'bin\64bit\tls\qschannelbackend.dll',
+    'bin\64bit\salida_navegador.dll') {
     if (-not (Test-Path "$destino\$necesario")) { throw "Falta en el paquete: $necesario" }
 }
 Copy-Item -LiteralPath "$PSScriptRoot\TERCEROS.txt" "$destino\licencias"

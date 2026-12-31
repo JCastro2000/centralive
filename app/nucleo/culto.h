@@ -66,6 +66,10 @@ enum class TipoPaso {
 	Seguimiento,
 	Automatizacion,
 	Alternar, // El botón «General / PTZ».
+	// Al final: los guardados se leen por su nombre.
+	RetornoPrevio,
+	RetornoIgual,
+	RetornoNegro,
 };
 
 struct Paso {

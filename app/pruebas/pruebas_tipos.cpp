@@ -240,7 +240,27 @@ void probarRelojYTitulo(Motor &motor, Programa &p)
 	COMPROBAR(sale(motor, franja, 3000, 100, 990));
 	p.deshacer();
 	COMPROBAR(personaActual(p.entrada(nombre)->contenido.ajustes) == 0);
-	COMPROBAR(llega([&] { return motor.capturar(YT) == ana; }));
+	const bool volvio = llega([&] { return motor.capturar(YT) == ana; });
+	if (!volvio) {
+		// Para saber si el texto quedó mal o solo tardó: se mira un rato más y se guarda lo que difiere.
+		const bool tarde = llega([&] { return motor.capturar(YT) == ana; }, 10000);
+		const QImage ahora = motor.capturar(YT);
+		int puntos = 0, mayor = 0;
+		for (int y = 0; y < ahora.height() && ahora.size() == ana.size(); ++y)
+			for (int x = 0; x < ahora.width(); ++x) {
+				const QRgb u = ahora.pixel(x, y), v = ana.pixel(x, y);
+				const int d = std::max({std::abs(qRed(u) - qRed(v)), std::abs(qGreen(u) - qGreen(v)),
+										std::abs(qBlue(u) - qBlue(v))});
+				puntos += d > 0;
+				mayor = std::max(mayor, d);
+			}
+		const QString destino = QDir::tempPath() + u"/titulo-"_s + QString::number(QCoreApplication::applicationPid());
+		ana.save(destino + u"-antes.png"_s);
+		ahora.save(destino + u"-despues.png"_s);
+		std::printf("título tras deshacer: %s; difieren %d puntos, hasta %d niveles; %s-*.png\n",
+					tarde ? "volvió tarde" : "no volvió", puntos, mayor, qPrintable(destino));
+	}
+	COMPROBAR(volvio);
 }
 
 void probarPiezaYGuardado(Motor &motor, Programa &p)

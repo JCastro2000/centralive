@@ -303,6 +303,15 @@ QJsonObject Telefonos::estado(Acceso nivel)
 	}
 	o[u"entradas"_s] = entradas;
 	o[u"videos"_s] = videos;
+	if (ventana_.retornoActivo()) {
+		const Entrada *puesta = proyecto.buscar(sesion.alAire(Salidas::retorno));
+		o[u"retorno"_s] = QJsonObject{
+			{u"distinto"_s, motor.retornoDistinto()},
+			{u"negro"_s, sesion.negroPropio(Salidas::retorno)},
+			{u"puesto"_s, puesta ? puesta->nombre : QString()},
+			{u"previo"_s, !sesion.previo().isNull()},
+		};
+	}
 	const bool hay = camara.hay && camara.hay();
 	const bool sigue = hay && camara.seguimientoPausado && camara.pausarSeguimiento;
 	if (hay) {
@@ -479,6 +488,25 @@ Resultado Telefonos::ordenar(const QString &orden, const QJsonObject &datos, con
 			return no(u"Esa salida no tiene logo elegido en el PC."_s);
 		motor.ponerTapa(salida, poner ? Tapa::Logo : Tapa::Ninguna);
 		return hecho(u"%1 %2"_s.arg(s->nombre, poner ? u"con el logo"_s : u"sin logo"_s));
+	}
+	if (orden.startsWith(u"retorno."_s)) {
+		if (!ventana_.retornoActivo())
+			return no(u"El retorno está apagado en el PC."_s);
+		if (orden == u"retorno.previo"_s) {
+			const Entrada *previo = ventana_.proyecto().buscar(sesion.previo());
+			if (!previo || soloAudio(previo->contenido))
+				return no(u"En el Previo no hay nada que enviar al retorno."_s);
+			const QString nombre = previo->nombre;
+			ventana_.enviarPrevioAlRetorno();
+			return hecho(u"«%1» solo en el retorno"_s.arg(nombre));
+		}
+		if (orden == u"retorno.igual"_s) {
+			ventana_.retornoIgual();
+			return hecho(u"retorno igual a la sala"_s);
+		}
+		const bool poner = datos[u"poner"_s].toBool();
+		sesion.ponerNegro(Salidas::retorno, poner);
+		return hecho(poner ? u"retorno en negro"_s : u"retorno sin negro"_s);
 	}
 	if (orden.startsWith(u"orden."_s) || orden.startsWith(u"automatizacion."_s)) {
 		QString que;

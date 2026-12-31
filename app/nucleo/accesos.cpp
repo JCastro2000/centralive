@@ -46,6 +46,8 @@ Acceso nivelDeOrden(const QString &orden)
 		{u"orden.anterior"_s, Acceso::Operador},     {u"orden.punto"_s, Acceso::Operador},
 		{u"automatizacion.ejecutar"_s, Acceso::Operador},
 		{u"automatizacion.detener"_s, Acceso::Operador},
+		{u"retorno.previo"_s, Acceso::Operador},  {u"retorno.igual"_s, Acceso::Operador},
+		{u"retorno.negro"_s, Acceso::Operador},
 	};
 	return ordenes.value(orden, Acceso::Ninguno);
 }

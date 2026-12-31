@@ -30,8 +30,25 @@ public:
 	QUuid previo() const { return estado_.previo; }
 	// Las salidas se indican por su id.
 	QUuid alAire(const QUuid &salida) const { return de(estado_, salida).alAire; }
-	bool enNegro(const QUuid &salida) const { return de(estado_, salida).enNegro; }
+	// El retorno, mientras sigue a la Sala, está en negro también cuando lo está ella.
+	bool enNegro(const QUuid &salida) const
+	{
+		return de(estado_, salida).enNegro ||
+			   (salida == Salidas::retorno && sigueYouTube(salida) && de(estado_, Salidas::sala).enNegro);
+	}
+	// Solo el negro puesto a esa salida.
+	bool negroPropio(const QUuid &salida) const { return de(estado_, salida).enNegro; }
+	// Sigue a su guía: la Sala y las salidas agregadas, a YouTube; el retorno, a la Sala.
 	bool sigueYouTube(const QUuid &salida) const { return de(estado_, salida).sigue; }
+	// El retorno no enseña lo mismo que la Sala porque así se pidió.
+	bool retornoDistinto() const
+	{
+		return !sigueYouTube(Salidas::retorno) || negroPropio(Salidas::retorno);
+	}
+	// Las salidas del proyecto y, detrás de la Sala, el retorno.
+	QList<QUuid> todas() const;
+	// Está al aire en alguna de ellas.
+	bool enSalida(const QUuid &id) const;
 
 	// Lo que solo es audio suena aparte: no ocupa salidas ni previo.
 	bool suena(const QUuid &id) const { return estado_.sonando.contains(id); }
@@ -91,15 +108,22 @@ private:
 		bool operator==(const Estado &) const = default;
 	};
 
-	// La sala empieza siguiendo a YouTube.
-	static EstadoSalida inicial(const QUuid &salida) { return {{}, false, salida == Salidas::sala}; }
+	// La sala empieza siguiendo a YouTube, y el retorno a la sala.
+	static EstadoSalida inicial(const QUuid &salida)
+	{
+		return {{}, false, salida == Salidas::sala || salida == Salidas::retorno};
+	}
+	bool existe(const QUuid &salida) const
+	{
+		return salida == Salidas::retorno || proyecto_.buscarSalida(salida);
+	}
 	static EstadoSalida de(const Estado &estado, const QUuid &salida)
 	{
 		return estado.salidas.value(salida, inicial(salida));
 	}
 	static void poner(Estado &estado, const QUuid &salida, const EstadoSalida &valor);
 	// «anteriores» sustituye, por salida, lo que se recordaría como anterior.
-	void aplicar(const Estado &nuevo, const QHash<QUuid, QUuid> &anteriores = {});
+	void aplicar(const Estado &pedido, const QHash<QUuid, QUuid> &anteriores = {});
 	// Las que están en alguna salida o sonando.
 	QList<QUuid> entradasActivas(const Estado &estado) const;
 	bool seReproduce(const Entrada &entrada, bool conOcultas) const;

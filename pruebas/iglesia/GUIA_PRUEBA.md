@@ -150,6 +150,27 @@ Hazlo primero con la privacidad "Oculta". La conexión con Google toma unos 15 m
 - [ ] Configuración, Teclado MIDI, "Aprender" en "Lanzar la entrada 1", toca un botón, "Aplicar".
 - [ ] Al tocarlo se lanza. Desconecta el aparato y vuelve a conectarlo: sigue funcionando.
 
+## 12. ClickShare y retorno (15 min)
+
+Con el proyector o pantalla del escenario por HDMI en modo «Extender».
+
+- [ ] Botón del monitor «Sala», «En una ventana, para ClickShare». La ventana queda detrás del programa.
+- [ ] En ClickShare, compartir una aplicación y elegir «Sala para ClickShare» (no la pantalla). Si no sale en la lista, «Traer al frente para elegirla en ClickShare».
+- [ ] Configuración, Salidas, «Usar el retorno», en la pantalla HDMI.
+
+| Qué probar | Qué debe pasar |
+|---|---|
+| Lanzar cámara, himno y video a la Sala | Se ve igual en la sala (ClickShare) y en el retorno |
+| Usar el programa encima de la ventana durante varios minutos | ClickShare sigue mostrando los cambios |
+| Pulsar Win+D y volver | La sala no se congela ni pide elegir la ventana otra vez |
+| Dejar el PC sin tocar más que el tiempo del protector de pantalla | No se apaga ni se bloquea |
+| Elegir algo en Previo y «Enviar el Previo» | Solo cambia el retorno; la franja dice «Distinto» en naranja |
+| Lanzar otra cosa a la Sala y luego «Volver a igual» | El retorno no cambia hasta pulsar el botón |
+| Aviso de patente | Sale en la sala y no en el retorno |
+| Sacar y volver a poner el cable HDMI | Avisa, y el retorno vuelve solo sin tapar al operador |
+
+- [ ] Anota si ClickShare se ve fluido con un video y cuánto se retrasa respecto del retorno.
+
 ## Al terminar
 
 - [ ] Proyecto, "Guardar informe para soporte". No lleva claves. Tráelo.

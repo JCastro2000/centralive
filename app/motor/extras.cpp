@@ -73,8 +73,12 @@ bool Motor::cargarNavegador(QString *motivo)
 		if (estan &&
 			obs_open_module(&modulo, utf8(base + u"/obs-browser.dll"_s).constData(),
 							utf8(base + u"/data"_s).constData()) == MODULE_SUCCESS &&
-			obs_init_module(modulo))
+			obs_init_module(modulo)) {
 			navegador_ = true;
+			// Después del módulo, para que al salir se la avise antes (ver su fuente).
+			LoadLibraryW(reinterpret_cast<const wchar_t *>(
+				(QCoreApplication::applicationDirPath() + u"/salida_navegador.dll"_s).utf16()));
+		}
 		else
 			falloNavegador_ = u"no se puede mostrar la página: faltan archivos del navegador o no arrancó. "
 							  "Vuelve a instalar el programa."_s;

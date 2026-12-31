@@ -195,11 +195,35 @@ double salto(const Canal &m)
 	return mayor;
 }
 
+// Dónde está el mayor salto y qué hay alrededor: un corte en seco sigue en silencio; un
+// hueco de la fuente vuelve a sonar.
+void contarSalto(const Canal &m)
+{
+	size_t donde = 1;
+	for (size_t i = 1; i < m.size(); ++i)
+		if (std::abs(m[i] - m[i - 1]) > std::abs(m[donde] - m[donde - 1]))
+			donde = i;
+	size_t callado = donde, ultimo = 0;
+	while (callado < m.size() && std::abs(m[callado]) < 0.001f)
+		++callado;
+	for (size_t i = 0; i < m.size(); ++i)
+		if (std::abs(m[i]) > 0.01f)
+			ultimo = i;
+	std::printf("  salto a los %d ms (muestra %zu, %zu dentro del bloque); después %zu muestras en silencio; "
+				"suena hasta los %d ms\n  alrededor:",
+				int(donde / 48), donde, donde % 1024, callado - donde, int(ultimo / 48));
+	for (size_t i = donde >= 4 ? donde - 4 : 0; i < std::min(m.size(), donde + 4); ++i)
+		std::printf(" %.4f", m[i]);
+	std::printf("\n");
+}
+
 // La mezcla que va a YouTube y a la grabación, los dos canales.
 struct Mezcla {
 	QMutex mutex;
 	std::deque<float> canal[2];
 	quint64 total = 0;
+	// Para detener una vez el hilo de audio, como cuando el PC va cargado.
+	std::atomic<int> retraso = 0;
 
 	static void recibir(void *param, size_t, struct audio_data *datos)
 	{
@@ -212,6 +236,9 @@ struct Mezcla {
 				m->canal[c].pop_front();
 		}
 		m->total += datos->frames;
+		b.unlock();
+		if (const int ms = m->retraso.exchange(0))
+			os_sleep_ms(uint32_t(ms));
 	}
 	Canal ultimo(int ms, int c = 0)
 	{
@@ -1002,8 +1029,11 @@ void probarSuaves(Motor &motor, Programa &p, const Ids &ids)
 		const quint64 marca = mezcla.ahora();
 		hacer();
 		esperar(1100);
-		const double s = salto(mezcla.desde(marca));
+		const Canal oido = mezcla.desde(marca);
+		const double s = salto(oido);
 		std::printf("%s: mayor salto %.4f\n", que, s);
+		if (s >= tope)
+			contarSalto(oido);
 		COMPROBAR(s < tope);
 	};
 	// Al entrar, el archivo arranca con un trozo, un hueco y lo demás: la subida lo deja en
@@ -1021,6 +1051,87 @@ void probarSuaves(Motor &motor, Programa &p, const Ids &ids)
 		medir(fundido ? "video sale, fundido" : "video sale, corte", limite,
 			  [&] { p.ventana->sesion().vaciar(YT); });
 	}
+	// Con el PC cargado, la mezcla va por detrás del reloj. Se la detiene a propósito (el
+	// hilo de audio, o el de gráficos) justo al sacar algo: ni así puede haber un salto, ni
+	// oírse después de lo que tarda la transición.
+	motor.ponerTransicion(YT, Transicion::Corte);
+	for (const bool graficos : {false, true})
+		for (const bool video : {true, false}) {
+			lanzarId(p, video ? ids.tono : ids.himno);
+			esperar(1200);
+			const quint64 marca = mezcla.ahora();
+			constexpr int paradaMs = 500, atrasoMs = 300;
+			if (graficos) {
+				obs_queue_task(OBS_TASK_GRAPHICS, [](void *) { os_sleep_ms(paradaMs); }, nullptr, false);
+			} else {
+				mezcla.retraso = paradaMs;
+				COMPROBAR(llega([&] { return mezcla.retraso == 0; }, 2000));
+				// Se pide con la mezcla ya atrasada respecto del reloj.
+				esperar(atrasoMs);
+			}
+			if (video)
+				p.ventana->sesion().vaciar(YT);
+			else
+				p.ventana->sesion().detenerAudio(ids.himno);
+			esperar(1500);
+			const Canal oido = mezcla.desde(marca);
+			const double s = salto(oido);
+			size_t ultimo = 0;
+			for (size_t i = 0; i < oido.size(); ++i)
+				if (std::abs(oido[i]) > 0.01f)
+					ultimo = i;
+			std::printf("sale con %s detenido, %s: mayor salto %.4f, sonó %d ms más\n",
+						graficos ? "los gráficos" : "el audio", video ? "video" : "audio",
+						s, int(ultimo / 48));
+			if (s >= limite) {
+				contarSalto(oido);
+				// El pico de cada bloque desde 200 ms antes: si ya sonaba al pedirlo.
+				const Canal antes = mezcla.desde(marca - 9600);
+				std::printf("  picos (ms desde la marca):");
+				for (size_t i = 0; i + 1024 <= antes.size() && i < 1024 * 20; i += 1024)
+					std::printf(" %d:%.3f", int((ptrdiff_t(i) - 9600) / 48), amplitud(Canal(antes.begin() + ptrdiff_t(i), antes.begin() + ptrdiff_t(i + 1024)), video ? 440 : 700));
+				std::printf("\n");
+			}
+			COMPROBAR(s < limite);
+			// Lo que aún no se había mezclado al pedirlo, más la transición (o la subida
+			// de un audio) y un margen.
+			COMPROBAR(ultimo / 48 < atrasoMs + 60 + 400);
+		}
+	// Lo que de verdad lo provocó: el sonido del corte termina antes que su imagen (gráficos
+	// atrasados) y OBS saca entonces la fuente que se va sin fundir. No puede depender de que
+	// el programa llegue a tiempo a callarla, así que se lo detiene también.
+	for (int vuelta = 0; vuelta < 3; ++vuelta) {
+		lanzarId(p, ids.tono);
+		COMPROBAR(llega([&] { return mezcla.tono(440) > 0.1; }));
+		esperar(300);
+		const quint64 marca = mezcla.ahora();
+		obs_queue_task(OBS_TASK_GRAPHICS, [](void *) { os_sleep_ms(400); }, nullptr, false);
+		os_sleep_ms(60);
+		p.ventana->sesion().vaciar(YT);
+		os_sleep_ms(300);
+		esperar(1000);
+		const Canal oido = mezcla.desde(marca);
+		const double s = salto(oido);
+		// Una vez callado el fundido, no vuelve a sonar (la altura del salto depende de la fase).
+		double despues = 0;
+		bool callado = false;
+		for (size_t i = 0; i + 96 <= oido.size(); i += 96) {
+			float pico = 0;
+			for (size_t k = i; k < i + 96; ++k)
+				pico = std::max(pico, std::abs(oido[k]));
+			if (callado)
+				despues = std::max(despues, double(pico));
+			callado |= pico < 0.008f;
+		}
+		std::printf("sale con los gráficos y el programa detenidos: mayor salto %.4f, vuelve a sonar con %.4f\n", s,
+					despues);
+		if (s >= limite || despues >= 0.02)
+			contarSalto(oido);
+		COMPROBAR(s < limite);
+		COMPROBAR(callado && despues < 0.02);
+	}
+	motor.ponerTransicion(YT, Transicion::Fundido);
+
 	// El fundido del sonido dura lo que la transición: a la mitad, va por la mitad.
 	motor.ponerTransicion(YT, Transicion::Fundido);
 	lanzarId(p, ids.himno);

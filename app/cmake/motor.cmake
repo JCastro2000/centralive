@@ -86,7 +86,7 @@ add_library(interfaz STATIC
   ventana/boveda.cpp
   ventana/culto_panel.cpp ventana/culto_dialogos.cpp
   ventana/camara_control.cpp ventana/camara_alternar.cpp
-  ventana/camara_pagina.cpp
+  ventana/camara_pagina.cpp ventana/cierres.cpp
   ventana/mezclador.cpp
   ventana/configurar.cpp
   ventana/dialogos.cpp
@@ -100,17 +100,17 @@ add_library(interfaz STATIC
   ventana/monitor.cpp ventana/letra_panel.cpp ventana/biblia_panel.cpp ventana/patente.cpp ventana/teclado.cpp
   ventana/nuevos.cpp
   ventana/propiedades.cpp
-  ventana/sala.cpp
+  ventana/sala.cpp ventana/sala_ventana.cpp
   ventana/telefonos.cpp
   ventana/telefonos_dialogos.cpp
   ventana/transmitir.cpp
   ventana/preparacion.cpp ventana/canal_pagina.cpp ventana/canal_dialogos.cpp ventana/canal_guia.qrc
   ventana/actualizador.cpp ventana/firma.cpp ventana/asistente.cpp ventana/midi_entrada.cpp ventana/vista.cpp
-  ventana/ventana.cpp ventana/web_aviso.cpp)
+  ventana/ventana.cpp ventana/web_aviso.cpp ventana/retorno.cpp)
 set_target_properties(interfaz PROPERTIES AUTORCC ON)
 target_include_directories(interfaz PUBLIC ventana)
 target_compile_definitions(interfaz PRIVATE VERSION_PROGRAMA="${PROJECT_VERSION}")
-target_link_libraries(interfaz PUBLIC motor camara red Qt6::Widgets Qt6::Network PRIVATE winmm bcrypt)
+target_link_libraries(interfaz PUBLIC motor camara red Qt6::Widgets Qt6::Network PRIVATE winmm bcrypt dwmapi)
 # Solo para «--ejemplo»: en un archivo aparte, para que el programa no lleve rutas de este PC.
 file(WRITE "${programa}/bin/64bit/ffmpeg_ejemplo.txt" "${MOTOR_DEPS}/bin/ffmpeg.exe")
 
@@ -135,6 +135,11 @@ target_link_libraries(pruebas_transmision PRIVATE interfaz)
 target_compile_definitions(pruebas_transmision PRIVATE
   FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe" FFPROBE="${MOTOR_DEPS}/bin/ffprobe.exe")
 add_dependencies(pruebas_transmision centralive)
+
+add_executable(pruebas_retorno pruebas/pruebas_retorno.cpp)
+target_link_libraries(pruebas_retorno PRIVATE interfaz pdh)
+target_compile_definitions(pruebas_retorno PRIVATE FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe")
+add_dependencies(pruebas_retorno centralive)
 
 add_executable(pruebas_editor pruebas/pruebas_editor.cpp)
 target_link_libraries(pruebas_editor PRIVATE interfaz)
@@ -227,6 +232,13 @@ add_dependencies(medir_arrastre centralive)
 
 # Las pruebas que abren ventanas van en un escritorio aparte que no se ve.
 add_executable(lanzador pruebas/lanzador.cpp)
+# Deja constancia de los cierres de golpe del programa: su depurador, sin ventana.
+add_executable(vigilante WIN32 motor/vigilante.cpp)
+target_link_libraries(vigilante PRIVATE shell32)
+# Ver motor/salida_navegador.cpp.
+add_library(salida_navegador SHARED motor/salida_navegador.cpp)
+set_target_properties(salida_navegador vigilante PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+add_dependencies(motor salida_navegador)
 add_executable(pruebas_escritorio pruebas/pruebas_escritorio.cpp)
 target_include_directories(pruebas_escritorio PRIVATE ventana)
 
@@ -236,10 +248,23 @@ target_include_directories(pruebas_motor PRIVATE ventana)
 target_compile_definitions(pruebas_motor PRIVATE
   FFMPEG="${MOTOR_DEPS}/bin/ffmpeg.exe" FFPROBE="${MOTOR_DEPS}/bin/ffprobe.exe")
 
-set_target_properties(centralive convertir_pdf convertir_oficina pruebas_extras leer_foto guardian_ptz pruebas_culto medir_arrastre pruebas_editor pruebas_tipos pruebas_cambios pruebas_apoyo pruebas_himnos pruebas_camara pruebas_fuentes pruebas_red pruebas_telefonos ytdlp_falso pruebas_audio pruebas_motor pruebas_transmision pruebas_ventana resistencia lanzador pruebas_escritorio PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+set_target_properties(centralive convertir_pdf convertir_oficina pruebas_extras leer_foto guardian_ptz pruebas_culto medir_arrastre pruebas_editor pruebas_tipos pruebas_cambios pruebas_apoyo pruebas_himnos pruebas_camara pruebas_fuentes pruebas_red pruebas_telefonos ytdlp_falso pruebas_retorno pruebas_audio pruebas_motor pruebas_transmision pruebas_ventana resistencia lanzador pruebas_escritorio PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 add_test(NAME pruebas_red COMMAND pruebas_red)
 set_tests_properties(pruebas_red PROPERTIES TIMEOUT 150)
+# Sin ventanas: comprueba los volcados del programa (no pasa por lanzador, que ya depura).
+# La segunda hace caer el programa entero, por eso sí va en el escritorio aparte.
+add_executable(pruebas_cierres pruebas/pruebas_cierres.cpp ventana/cierres.cpp)
+target_link_libraries(pruebas_cierres PRIVATE nucleo)
+target_include_directories(pruebas_cierres PRIVATE ventana)
+add_dependencies(pruebas_cierres vigilante)
+set_target_properties(pruebas_cierres PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+add_test(NAME pruebas_cierres COMMAND pruebas_cierres)
+set_tests_properties(pruebas_cierres PROPERTIES TIMEOUT 90)
+add_test(NAME pruebas_cierre_programa
+  COMMAND lanzador $<TARGET_FILE:pruebas_cierres> --programa $<TARGET_FILE:centralive>)
+# Sin reservar la tarjeta gráfica: corre a la vez que las largas y no alarga CTest.
+set_tests_properties(pruebas_cierre_programa PROPERTIES TIMEOUT 200)
 add_test(NAME escritorio_visible COMMAND pruebas_escritorio visible)
 add_test(NAME escritorio_aparte COMMAND lanzador $<TARGET_FILE:pruebas_escritorio> aparte)
 add_test(NAME pruebas_motor COMMAND lanzador $<TARGET_FILE:pruebas_motor>)
@@ -250,7 +275,7 @@ add_test(NAME pruebas_en_paralelo COMMAND lanzador --juntos
   $<TARGET_FILE:pruebas_transmision> $<TARGET_FILE:pruebas_cambios> $<TARGET_FILE:pruebas_fuentes>
   $<TARGET_FILE:pruebas_tipos> $<TARGET_FILE:pruebas_audio> $<TARGET_FILE:pruebas_apoyo>
   $<TARGET_FILE:pruebas_himnos> $<TARGET_FILE:pruebas_extras> $<TARGET_FILE:pruebas_telefonos> $<TARGET_FILE:pruebas_camara> $<TARGET_FILE:pruebas_culto>
-  $<TARGET_FILE:pruebas_inicio> $<TARGET_FILE:pruebas_preparacion>)
+  $<TARGET_FILE:pruebas_inicio> $<TARGET_FILE:pruebas_preparacion> $<TARGET_FILE:pruebas_retorno>)
 # Las que usan la tarjeta gráfica: no a la vez.
 set_tests_properties(pruebas_motor pruebas_en_paralelo pruebas_ventana pruebas_editor PROPERTIES TIMEOUT 240 RESOURCE_LOCK grafica)
 

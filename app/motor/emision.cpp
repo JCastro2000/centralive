@@ -4,6 +4,7 @@
 #include "motor.h"
 
 #include "internos.h"
+#include "parte_vacia.h"
 
 #include <graphics/graphics.h>
 #include <util/platform.h>
@@ -356,6 +357,12 @@ void Motor::detenerGrabacion()
 	obs_encoder_release(audio_);
 	grabacion_ = nullptr;
 	video_ = audio_ = nullptr;
+	// La parte que OBS abre y deja vacía al detener justo en un corte no se guarda.
+	{
+		QMutexLocker bloqueo(&mutexGrabados_);
+		if (grabados_.size() > 1 && parteVacia(grabados_.last()))
+			QFile::remove(grabados_.takeLast());
+	}
 	convertirGrabados();
 }
 
@@ -647,8 +654,9 @@ void Motor::dibujarSalida(const QUuid &salida)
 		obs_render_canvas_texture(canvas);
 		obs_canvas_release(canvas);
 	}
-	// Solo la sala. Las demás salidas, aunque la sigan, no lo llevan.
-	if (salida == Salidas::sala)
+	// Solo la sala y, si se pidió, el retorno que enseña lo mismo. Las demás salidas,
+	// aunque la sigan, no lo llevan.
+	if (salida == Salidas::sala || (salida == Salidas::retorno && patenteEnRetorno_ && !retornoSeparado_))
 		avisoEnSala_.dibujar();
 }
 

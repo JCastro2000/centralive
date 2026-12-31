@@ -1,9 +1,10 @@
 // Ejecuta un programa en un escritorio de Windows aparte, que nunca se muestra, para
 // que sus ventanas no aparezcan ni quiten el foco. Uso: lanzador programa [argumentos]
 // Con «--juntos programa1 programa2…» los corre a la vez, para que CTest tarde menos.
+// Con «--volcado <carpeta>» delante (o la variable LANZADOR_VOLCADOS) los corre como su
+// depurador y guarda un volcado con la pila de cualquiera, o de sus hijos, que reviente.
 
-#define NOMINMAX
-#include <windows.h>
+#include "../motor/volcado.h"
 
 #include <cstdio>
 #include <string>
@@ -41,6 +42,21 @@ int wmain(int argc, wchar_t **argv)
 		std::fputs("Uso: lanzador programa [argumentos]\n", stderr);
 		return 2;
 	}
+	std::wstring volcados;
+	if (argc > 2 && std::wstring(argv[1]) == L"--volcado") {
+		volcados = argv[2];
+		argv += 2;
+		argc -= 2;
+	} else if (wchar_t valor[1024];
+			   GetEnvironmentVariableW(L"LANZADOR_VOLCADOS", valor, 1024) - 1 < 1022) {
+		volcados = valor;
+	}
+	for (wchar_t &c : volcados)
+		if (c == L'/')
+			c = L'\\';
+	// El montón de depuración cambiaría lo que se está probando.
+	if (!volcados.empty())
+		SetEnvironmentVariableW(L"_NO_DEBUG_HEAP", L"1");
 	// Sin carteles de error de Windows, que saldrían a la vista. Los hijos lo heredan.
 	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
 
@@ -77,9 +93,11 @@ int wmain(int argc, wchar_t **argv)
 
 	DWORD resultado = 0;
 	std::vector<HANDLE> abiertos;
+	std::vector<DWORD> ids;
+	const DWORD depurado = volcados.empty() ? 0 : DEBUG_PROCESS;
 	for (std::wstring &orden : ordenes) {
 		PROCESS_INFORMATION proceso = {};
-		if (!CreateProcessW(nullptr, orden.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
+		if (!CreateProcessW(nullptr, orden.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED | depurado,
 							nullptr, nullptr, &inicio, &proceso)) {
 			std::fprintf(stderr, "No se pudo abrir el programa (%lu)\n", GetLastError());
 			resultado = 2;
@@ -88,12 +106,29 @@ int wmain(int argc, wchar_t **argv)
 		if (AssignProcessToJobObject(trabajo, proceso.hProcess)) {
 			ResumeThread(proceso.hThread);
 			abiertos.push_back(proceso.hProcess);
+			ids.push_back(proceso.dwProcessId);
 		} else {
 			TerminateProcess(proceso.hProcess, 2);
 			CloseHandle(proceso.hProcess);
 			resultado = 2;
 		}
 		CloseHandle(proceso.hThread);
+	}
+	// Como depurador hay que atenderlos hasta que salgan todos.
+	if (depurado) {
+		volcado::Vigia vigia(volcados);
+		size_t quedan = ids.size();
+		DEBUG_EVENT aviso;
+		while (quedan && WaitForDebugEvent(&aviso, INFINITE)) {
+			const DWORD como = vigia.atender(aviso);
+			if (!vigia.ultimo.empty())
+				std::printf("VOLCADO %ls\n%s", vigia.ultimoNombre.c_str(), vigia.ultimo.c_str());
+			if (aviso.dwDebugEventCode == EXIT_PROCESS_DEBUG_EVENT)
+				for (const DWORD id : ids)
+					quedan -= id == aviso.dwProcessId;
+			ContinueDebugEvent(aviso.dwProcessId, aviso.dwThreadId, como);
+		}
+		std::fflush(stdout);
 	}
 	// El primero que falle da el resultado.
 	for (const HANDLE proceso : abiertos) {

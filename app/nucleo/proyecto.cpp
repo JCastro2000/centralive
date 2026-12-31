@@ -245,7 +245,7 @@ QUuid Proyecto::agregarSalida(const QString &nombre, QUuid id)
 {
 	if (id.isNull())
 		id = QUuid::createUuid();
-	if (buscarSalida(id))
+	if (buscarSalida(id) || id == Salidas::retorno)
 		return {};
 	salidas_.append({id, nombre});
 	return id;

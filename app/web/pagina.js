@@ -91,7 +91,7 @@ async function orden(nombre, datos, boton) {
 function fuera() {
 	estado = null;
 	pintadas = "";
-	for (const zona of [$("salidas"), $("videosAlAire")]) delete zona.dataset.huella;
+	for (const zona of [$("salidas"), $("retorno"), $("videosAlAire")]) delete zona.dataset.huella;
 	$("dentro").hidden = true;
 	$("entrar").hidden = false;
 }
@@ -251,6 +251,22 @@ function pintarOperador() {
 		}
 		return caja;
 	}));
+	const r = estado.retorno;
+	rehacer($("retorno"), r || null, () => {
+		if (!r) return [];
+		const caja = hacer("div", "salida");
+		caja.append(hacer("div", "", `Retorno: ${!r.distinto ? "igual a la sala" : r.negro ? "en negro" : r.puesto || "nada"}`));
+		const boton = (texto, nombre, datos, activo) => {
+			const b = hacer("button", activo ? "activo" : "", texto);
+			b.addEventListener("click", () => orden(nombre, datos, b));
+			caja.append(b);
+			return b;
+		};
+		if (r.distinto) boton("Volver a igual", "retorno.igual", {});
+		else boton("Enviar el Previo", "retorno.previo", {}).disabled = !r.previo;
+		boton(r.negro ? "Quitar el negro" : "Negro", "retorno.negro", { poner: !r.negro }, r.negro);
+		return [caja];
+	});
 	const videos = estado.videos || [];
 	rehacer($("videosAlAire"), videos.map(v => [v.id, v.reproduciendo, v.nombre]), () => videos.map(v => {
 		const caja = hacer("div", "video");

@@ -15,6 +15,13 @@ if(MSVC)
   add_compile_options(/utf-8 /W4 /permissive-)
 endif()
 
+# Para buscar memoria dañada: turno.ps1 <rama>_asan (carpeta aparte).
+option(ASAN "Compilar con AddressSanitizer" OFF)
+if(ASAN AND MSVC)
+  add_compile_options(/fsanitize=address /Zi)
+  add_link_options(/INCREMENTAL:NO)
+endif()
+
 add_library(nucleo STATIC
   nucleo/anteriores.cpp
   nucleo/almacen.cpp
@@ -67,6 +74,7 @@ add_executable(pruebas_nucleo
   pruebas/pruebas_lienzo.cpp
   pruebas/pruebas_nucleo.cpp
   pruebas/pruebas_reproduccion.cpp
+  pruebas/pruebas_retorno_nucleo.cpp
   pruebas/pruebas_visca.cpp)
 target_link_libraries(pruebas_nucleo PRIVATE nucleo)
 target_include_directories(pruebas_nucleo PRIVATE terceros/sqlite)

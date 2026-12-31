@@ -13,7 +13,7 @@ Programa de transmisión para una iglesia, basado en OBS pero con la forma de tr
 ## Equipo
 
 - **PC:** el de la iglesia, con Windows, y uno personal para pruebas. El de la iglesia ya ha transmitido con vMix y hecho el seguimiento a la vez.
-- **Pantallas:** la del operador y una extendida para la sala. ClickShare comparte esa segunda pantalla; ya está resuelto y el programa solo tiene que enviar la imagen ahí.
+- **Pantallas:** la del operador y una extendida por HDMI, el retorno del escenario. La sala recibe la imagen por la aplicación de ClickShare (ver F3b).
 - **Cámaras:** una PTZ (video por USB, control por red) y una webcam fija, que es la cámara general.
 - **Sonido:** mesa Allen & Heath Qu-16 por USB, que mezcla todo, incluido el audio de los videos.
 

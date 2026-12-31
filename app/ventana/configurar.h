@@ -48,6 +48,8 @@ private:
 	void paginaAmbiente(QVBoxLayout *en);
 	void paginaMidi(QVBoxLayout *en);
 	void paginaActualizaciones(QVBoxLayout *en);
+	void filasClickShare(class QFormLayout *f);
+	void paginaRetorno(QVBoxLayout *en);
 	void llenarMidi();
 
 	Ventana &ventana_;

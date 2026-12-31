@@ -4,11 +4,28 @@
 
 using namespace Qt::StringLiterals;
 
-QList<QUuid> Sesion::entradasActivas(const Estado &estado) const
+QList<QUuid> Sesion::todas() const
 {
 	QList<QUuid> ids;
 	for (const Salida &salida : proyecto_.salidas()) {
-		const QUuid id = de(estado, salida.id).alAire;
+		ids.append(salida.id);
+		if (salida.id == Salidas::sala)
+			ids.append(Salidas::retorno);
+	}
+	return ids;
+}
+
+bool Sesion::enSalida(const QUuid &id) const
+{
+	const QList<QUuid> salidas = todas();
+	return std::any_of(salidas.begin(), salidas.end(), [&](const QUuid &s) { return alAire(s) == id; });
+}
+
+QList<QUuid> Sesion::entradasActivas(const Estado &estado) const
+{
+	QList<QUuid> ids;
+	for (const QUuid &salida : todas()) {
+		const QUuid id = de(estado, salida).alAire;
 		if (!id.isNull() && !ids.contains(id))
 			ids.append(id);
 	}
@@ -27,14 +44,22 @@ bool Sesion::seReproduce(const Entrada &entrada, bool conOcultas) const
 	});
 }
 
-void Sesion::aplicar(const Estado &nuevo, const QHash<QUuid, QUuid> &anteriores)
+void Sesion::aplicar(const Estado &pedido, const QHash<QUuid, QUuid> &anteriores)
 {
+	// Mientras sigue a la Sala, el retorno tiene lo mismo que ella, venga de donde venga
+	// el cambio.
+	Estado nuevo = pedido;
+	EstadoSalida retorno = de(nuevo, Salidas::retorno);
+	if (retorno.sigue) {
+		retorno.alAire = de(nuevo, Salidas::sala).alAire;
+		poner(nuevo, Salidas::retorno, retorno);
+	}
 	if (nuevo == estado_)
 		return;
-	for (const Salida &salida : proyecto_.salidas()) {
-		const QUuid antes = de(estado_, salida.id).alAire;
-		if (de(nuevo, salida.id).alAire != antes)
-			anteriores_.insert(salida.id, anteriores.value(salida.id, antes));
+	for (const QUuid &salida : todas()) {
+		const QUuid antes = de(estado_, salida).alAire;
+		if (de(nuevo, salida).alAire != antes)
+			anteriores_.insert(salida, anteriores.value(salida, antes));
 	}
 
 	const QList<QUuid> estaban = entradasActivas(estado_);
@@ -84,8 +109,10 @@ void Sesion::termino(const QUuid &id)
 	Estado nuevo = estado_;
 	QHash<QUuid, QUuid> anteriores;
 
-	// Primero las que van por su cuenta; las que siguen copian después a YouTube.
-	for (const Salida &salida : proyecto_.salidas()) {
+	// Primero las que van por su cuenta; las que siguen copian después a YouTube. El
+	// retorno que sigue a la Sala lo copia «aplicar».
+	for (const QUuid &suya : todas()) {
+		const Salida salida{suya, {}};
 		EstadoSalida valor = de(nuevo, salida.id);
 		if (valor.sigue || valor.alAire != id)
 			continue;
@@ -113,7 +140,7 @@ void Sesion::termino(const QUuid &id)
 	}
 	for (const Salida &salida : proyecto_.salidas()) {
 		EstadoSalida valor = de(nuevo, salida.id);
-		if (!valor.sigue || valor.alAire != id)
+		if (salida.id == Salidas::retorno || !valor.sigue || valor.alAire != id)
 			continue;
 		if (opciones.alTerminar == AlTerminar::Negro)
 			valor.enNegro = true;
@@ -142,6 +169,8 @@ QString Sesion::restaurar(const Proyecto &otro)
 		if (!otro.buscar(id))
 			return u"Desaparecería «%1», que está al aire."_s.arg(proyecto_.buscar(id)->nombre);
 	}
+	if (const QUuid id = alAire(Salidas::retorno); !id.isNull() && !otro.buscar(id))
+		return u"Desaparecería «%1», que está en el retorno."_s.arg(proyecto_.buscar(id)->nombre);
 	for (const QUuid &id : estado_.sonando)
 		if (!otro.buscar(id))
 			return u"Desaparecería «%1», que está sonando."_s.arg(proyecto_.buscar(id)->nombre);
@@ -188,7 +217,13 @@ bool Sesion::lanzar(const QUuid &id)
 bool Sesion::lanzar(const QUuid &id, const Destinos &destino)
 {
 	const Entrada *entrada = proyecto_.buscar(id);
-	if (!entrada || !proyecto_.destinoValido(destino))
+	const bool alRetorno = destino.contains(Salidas::retorno);
+	Destinos delProyecto = destino;
+	delProyecto.remove(Salidas::retorno);
+	if (!entrada || (delProyecto.isEmpty() ? !alRetorno : !proyecto_.destinoValido(delProyecto)))
+		return false;
+	// El retorno nunca suena por su cuenta: un audio no va solo a él.
+	if (delProyecto.isEmpty() && soloAudio(entrada->contenido))
 		return false;
 	Estado nuevo = estado_;
 	if (entrada->contenido.tipo == TipoContenido::EntradaAudio)
@@ -229,6 +264,11 @@ bool Sesion::lanzar(const QUuid &id, const Destinos &destino)
 		}
 		poner(nuevo, salida.id, valor);
 	}
+	// Solo al retorno: se separa de la Sala. Con ella, vuelve a seguirla.
+	if (alRetorno) {
+		++decisiones_[Salidas::retorno];
+		poner(nuevo, Salidas::retorno, {id, false, destino.contains(Salidas::sala)});
+	}
 	const bool alLanzar = entrada->reproduccion.empezarAlLanzar;
 	aplicar(nuevo);
 	empezar(alLanzar);
@@ -244,7 +284,7 @@ QList<QUuid> Sesion::sustituir(const QList<QUuid> &salidas, const QUuid &quitar,
 	QHash<QUuid, QUuid> anteriores;
 	for (const QUuid &salida : salidas) {
 		EstadoSalida valor = de(nuevo, salida);
-		if (!proyecto_.buscarSalida(salida) || valor.alAire != quitar)
+		if (!existe(salida) || valor.alAire != quitar)
 			continue;
 		valor.alAire = nueva;
 		poner(nuevo, salida, valor);
@@ -272,7 +312,7 @@ bool Sesion::lanzarPrevio()
 
 bool Sesion::ponerNegro(const QUuid &salida, bool negro)
 {
-	if (!proyecto_.buscarSalida(salida))
+	if (!existe(salida))
 		return false;
 	Estado nuevo = estado_;
 	EstadoSalida valor = de(nuevo, salida);
@@ -284,13 +324,15 @@ bool Sesion::ponerNegro(const QUuid &salida, bool negro)
 
 bool Sesion::seguirYouTube(const QUuid &salida, bool seguir)
 {
-	if (salida == Salidas::youtube || !proyecto_.buscarSalida(salida))
+	if (salida == Salidas::youtube || !existe(salida))
 		return false;
 	Estado nuevo = estado_;
 	++decisiones_[salida];
 	EstadoSalida valor = de(nuevo, salida);
 	valor.sigue = seguir;
-	if (seguir)
+	if (seguir && salida == Salidas::retorno)
+		valor.enNegro = false; // Volver a igual: lo que tenga la Sala.
+	else if (seguir)
 		valor.alAire = alAire(Salidas::youtube);
 	poner(nuevo, salida, valor);
 	aplicar(nuevo);
@@ -299,12 +341,13 @@ bool Sesion::seguirYouTube(const QUuid &salida, bool seguir)
 
 bool Sesion::vaciar(const QUuid &salida)
 {
-	if (!proyecto_.buscarSalida(salida))
+	if (!existe(salida))
 		return false;
 	Estado nuevo = estado_;
-	for (const Salida &otra : proyecto_.salidas()) {
+	for (const QUuid &suya : todas()) {
+		const Salida otra{suya, {}};
 		EstadoSalida valor = de(nuevo, otra.id);
-		if (otra.id != salida && !(salida == Salidas::youtube && valor.sigue))
+		if (otra.id != salida && !(salida == Salidas::youtube && valor.sigue && otra.id != Salidas::retorno))
 			continue;
 		++decisiones_[otra.id];
 		valor.alAire = QUuid();
@@ -324,6 +367,8 @@ QString Sesion::quitar(const QUuid &id)
 	for (const Salida &salida : proyecto_.salidas())
 		if (alAire(salida.id) == id)
 			return u"No se puede quitar «%1» porque está al aire."_s.arg(entrada->nombre);
+	if (alAire(Salidas::retorno) == id)
+		return u"No se puede quitar «%1» porque está en el retorno."_s.arg(entrada->nombre);
 	if (suena(id))
 		return u"No se puede quitar «%1» porque está sonando."_s.arg(entrada->nombre);
 

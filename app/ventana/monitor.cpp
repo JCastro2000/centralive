@@ -241,7 +241,9 @@ Monitor::Monitor(const QString &titulo, const char *color, Motor &motor, std::fu
 	pie_->setSpacing(4);
 	transporte_ = new Transporte(motor);
 	pie_->addWidget(transporte_);
-	todo->addWidget(abajo, 1);
+	todo->addWidget(abajo);
+	// Lo que sobre (la Sala es más alta con el retorno) queda debajo, no entre las piezas.
+	todo->addStretch(1);
 }
 
 void Monitor::mostrar(const QString &nombre, const QUuid &entrada)
@@ -260,6 +262,11 @@ void Monitor::limitarAlto(int alto)
 {
 	limite_ = alto;
 	pantalla_->setFixedHeight(std::min(width() * 9 / 16, limite_));
+}
+
+void Monitor::agregarFranja(QWidget *franja)
+{
+	static_cast<QVBoxLayout *>(layout())->addWidget(franja);
 }
 
 QPushButton *Monitor::botonCabecera(const QString &texto, const QString &ayuda)

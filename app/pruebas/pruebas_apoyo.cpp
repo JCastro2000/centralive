@@ -254,6 +254,8 @@ void probarAtajos(Motor &motor, Programa &p)
 		tecla(d, Qt::Key_F2);
 		COMPROBAR(sesion.previo() == uno);
 	});
+	// Sin padre: reabrir() destruye la ventana, y Qt intentaría liberar este, que está en la
+	// pila (memoria dañada, 0xc0000374).
 	QDialog modal;
 	modal.exec();
 	// Ni en Configuración.
@@ -388,6 +390,28 @@ void probarInforme(Motor &motor, Programa &p, const QString &base)
 	p.r.botones = {u"Cancelar"_s};
 	p.ventana->guardarInforme();
 	COMPROBAR(!QFile::exists(zip));
+	// Con un volcado de un cierre: la pila va siempre; la memoria, solo si se pide.
+	const QString volcados = motor.carpeta() + u"/volcados"_s;
+	QDir().mkpath(volcados);
+	for (const char *nombre : {"cierre.txt", "cierre.dmp"}) {
+		QFile archivo(volcados + u'/' + QString::fromLatin1(nombre));
+		COMPROBAR(archivo.open(QIODevice::WriteOnly));
+		archivo.write("contenido del volcado");
+	}
+	const QString tar = qEnvironmentVariable("SystemRoot") + u"/System32/tar.exe"_s;
+	for (const bool conMemoria : {false, true}) {
+		p.r.botones = {u"Guardar…"_s, conMemoria ? u"Incluir el volcado"_s : u"Cancelar"_s};
+		p.ventana->guardarInforme();
+		// Avisa antes de lo que puede llevar.
+		COMPROBAR(p.r.textos.last().contains(u"clave de YouTube"_s));
+		const QString dentro = base + (conMemoria ? u"/con-volcado"_s : u"/sin-volcado"_s);
+		QDir().mkpath(dentro);
+		COMPROBAR(hecho(tar, {u"-xf"_s, zip, u"-C"_s, dentro}));
+		COMPROBAR(QFile::exists(dentro + u"/cierres/cierre.txt"_s));
+		COMPROBAR(QFile::exists(dentro + u"/cierres/cierre.dmp"_s) == conMemoria);
+		QFile::remove(zip);
+	}
+	QDir(volcados).removeRecursively();
 	p.r.botones = {u"Guardar…"_s};
 	p.ventana->guardarInforme();
 	// Antes de guardar dice qué lleva y qué no.
@@ -758,6 +782,37 @@ void probarTodasLasAcciones(Motor &motor, Programa &p, const QString &base, cons
 		ponerHimno();
 		pulsar();
 		COMPROBAR(!motor.hayLetra());
+	};
+	// El retorno, activado sin segunda pantalla: la sesión lo lleva igual.
+	const auto conRetorno = [&](const std::function<void()> &probar) {
+		p.ventana->ponerRetorno(true);
+		probar();
+		p.ventana->ponerRetorno(false);
+		COMPROBAR(!p.ventana->sesion().retornoDistinto());
+	};
+	casos[u"retorno:previo"_s] = [&] {
+		conRetorno([&] {
+			const QUuid id = entradas().at(1).id;
+			p.ventana->sesion().ponerEnPrevio(id);
+			pulsar();
+			COMPROBAR(p.ventana->sesion().alAire(Salidas::retorno) == id);
+			COMPROBAR(p.ventana->sesion().retornoDistinto());
+		});
+	};
+	casos[u"retorno:igual"_s] = [&] {
+		conRetorno([&] {
+			p.ventana->sesion().ponerNegro(Salidas::retorno, true);
+			pulsar();
+			COMPROBAR(!p.ventana->sesion().retornoDistinto());
+		});
+	};
+	casos[u"retorno:negro"_s] = [&] {
+		conRetorno([&] {
+			pulsar();
+			COMPROBAR(p.ventana->sesion().negroPropio(Salidas::retorno));
+			pulsar();
+			COMPROBAR(!p.ventana->sesion().negroPropio(Salidas::retorno));
+		});
 	};
 	// El orden del culto y las automatizaciones, con textos sin contenido y una espera.
 	PanelCulto &culto = p.ventana->culto();

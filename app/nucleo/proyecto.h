@@ -56,6 +56,9 @@ namespace Salidas {
 
 inline constexpr QUuid youtube{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
 inline constexpr QUuid sala{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2};
+// La pantalla que ve el escenario. No está en la lista de salidas del proyecto: es de
+// este PC, y la sesión y el motor la tienen siempre.
+inline constexpr QUuid retorno{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3};
 
 } // namespace Salidas
 

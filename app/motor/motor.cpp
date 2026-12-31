@@ -10,6 +10,8 @@
 
 #include <cstring>
 #include <share.h>
+#define NOMINMAX
+#include <windows.h>
 #include <graphics/graphics.h>
 #include <util/base.h>
 #include <util/platform.h>
@@ -508,6 +510,10 @@ Motor::~Motor()
 			;
 		obs_queue_task(OBS_TASK_GRAPHICS, [](void *) {}, nullptr, true);
 		obs_shutdown();
+		// El módulo del navegador ya está descargado en orden.
+		if (const HMODULE guarda = GetModuleHandleW(L"salida_navegador.dll"))
+			if (const auto desarmar = GetProcAddress(guarda, "desarmarSalidaNavegador"))
+				reinterpret_cast<void (*)()>(desarmar)();
 	}
 	base_set_log_handler(nullptr, nullptr);
 	QMutexLocker bloqueo(&mutexRegistro);
@@ -560,7 +566,7 @@ void Motor::sincronizarSalidas()
 	// Crear y soltar usa el hilo de gráficos, que a su vez puede pedir el mutex.
 	QList<SalidaMotor> sobran;
 	for (const QUuid &id : quedan.keys())
-		if (!proyecto.buscarSalida(id))
+		if (!proyecto.buscarSalida(id) && id != Salidas::retorno)
 			sobran.append(quedan.take(id));
 	for (const Salida &salida : proyecto.salidas())
 		if (!quedan.contains(salida.id))
@@ -577,7 +583,9 @@ void Motor::sincronizarSalidas()
 
 void Motor::ponerTipo(const QUuid &id, SalidaMotor &salida)
 {
-	const QJsonObject elegida = config_.transiciones.value(id.toString(QUuid::WithoutBraces)).toObject();
+	// El retorno cambia con la transición de la Sala.
+	const QUuid deQuien = id == Salidas::retorno ? Salidas::sala : id;
+	const QJsonObject elegida = config_.transiciones.value(deQuien.toString(QUuid::WithoutBraces)).toObject();
 	QString tipo = elegida.value(u"tipo"_s).toString(u"fade_transition"_s);
 	salida.tipo = tipo == u"cut_transition"_s ? Transicion::Corte : Transicion::Fundido;
 	salida.duracionMs = std::clamp(elegida.value(u"ms"_s).toInt(duracionPredeterminadaMs), 50, 10000);
@@ -674,6 +682,13 @@ void Motor::usar(Sesion *sesion)
 	dibujadas_.clear();
 	editar(nullptr);
 	soltarSobrantes();
+
+	{
+		QMutexLocker bloqueo(&mutex_);
+		retornoEspejo_ = true;
+		retornoSeparado_ = false;
+	}
+	retornoIgualEn_ = -1;
 
 	sesion_ = sesion;
 	if (!sesion_)
@@ -1210,6 +1225,8 @@ void Motor::ponerTransicion(const QUuid &salida, Transicion transicion)
 
 EstiloLetra Motor::estiloLetra(const QUuid &salida) const
 {
+	if (salida == Salidas::retorno)
+		return estiloLetra(Salidas::sala);
 	return EstiloLetra::deJson(config_.letras.value(salida.toString(QUuid::WithoutBraces)).toObject(),
 							   EstiloLetra::deFabrica(salida == Salidas::youtube));
 }
@@ -1221,8 +1238,24 @@ EstiloLetra Motor::estiloDePieza(const Contenido &contenido) const
 	return estiloLetra(franja ? Salidas::youtube : Salidas::sala);
 }
 
+bool Motor::retornoDistinto() const
+{
+	return sesion_ && (sesion_->retornoDistinto() || tapa(Salidas::retorno) != Tapa::Ninguna);
+}
+
+Tapa Motor::tapaVista(const QUuid &salida) const
+{
+	const Tapa suya = tapa(salida);
+	if (salida == Salidas::retorno && suya == Tapa::Ninguna && sesion_ && sesion_->sigueYouTube(salida))
+		return tapa(Salidas::sala);
+	return suya;
+}
+
 bool Motor::letraVisible(const QUuid &salida) const
 {
+	// El retorno lleva la letra de la Sala mientras enseña lo mismo.
+	if (salida == Salidas::retorno)
+		return !retornoDistinto() && letraVisible(Salidas::sala);
 	if (!hayLetra() || !sesion_ || !salidasLetra_.contains(salida) || sesion_->enNegro(salida) ||
 		tapa(salida) != Tapa::Ninguna)
 		return false;
@@ -1329,28 +1362,10 @@ void Motor::aplicar()
 	if (!sesion_)
 		return;
 	rampaMs_ = duracionDeCambio();
-	for (auto it = salidas_.begin(); it != salidas_.end(); ++it) {
-		const QUuid id = sesion_->enNegro(it.key()) ? QUuid() : sesion_->alAire(it.key());
-		const auto escena = escenas_.constFind(id);
-		obs_source_t *destino = escena != escenas_.constEnd() ? obs_scene_get_source(escena->scene) : nullptr;
-		if (const Tapa encima = tapa(it.key()); encima != Tapa::Ninguna)
-			destino = fuenteTapa(it.key(), encima);
-		const bool tapada = sesion_->enNegro(it.key()) || tapa(it.key()) != Tapa::Ninguna;
-		// Con negro o logo la letra se va y vuelve al mismo paso que la imagen.
-		const int msLetra = tapada == it->tapada ? letraMs : it->tipo == Transicion::Corte ? corteMs : it->duracionMs;
-		it->tapada = tapada;
-		ponerRotulo(it->letra, estiloLetra(it.key()), letraVisible(it.key()), msLetra);
-		if (destino == it->actual)
-			continue;
-		const Transicion tipo = haySoloUnaVez_ ? unaVez_ : it->tipo;
-		if (tipo == Transicion::Corte)
-			obs_transition_start(it->transicion, OBS_TRANSITION_MODE_AUTO, corteMs, destino);
-		else
-			obs_transition_start(it->transicion, OBS_TRANSITION_MODE_AUTO, uint32_t(it->duracionMs), destino);
-		ultimas_.insert(it.key(), tipo);
-		obs_source_release(it->actual);
-		it->actual = obs_source_get_ref(destino);
-	}
+	for (auto it = salidas_.begin(); it != salidas_.end(); ++it)
+		if (it.key() != Salidas::retorno)
+			aplicarSalida(it.key(), *it);
+	aplicarRetorno();
 
 	const auto escenaPrevia = escenas_.constFind(sesion_->previo());
 	obs_source_t *previo =
@@ -1399,6 +1414,85 @@ void Motor::aplicar()
 	aplicarSonido();
 }
 
+void Motor::aplicarSalida(const QUuid &clave, SalidaMotor &salida)
+{
+	const QUuid id = sesion_->enNegro(clave) ? QUuid() : sesion_->alAire(clave);
+	const auto escena = escenas_.constFind(id);
+	obs_source_t *destino = escena != escenas_.constEnd() ? obs_scene_get_source(escena->scene) : nullptr;
+	const Tapa encima = tapaVista(clave);
+	if (encima != Tapa::Ninguna) {
+		// El retorno que sigue a la Sala usa su misma imagen de logo.
+		destino = fuenteTapa(encima == tapa(clave) ? clave : Salidas::sala, encima);
+	}
+	const bool tapada = sesion_->enNegro(clave) || encima != Tapa::Ninguna;
+	// Con negro o logo la letra se va y vuelve al mismo paso que la imagen.
+	const int msLetra = tapada == salida.tapada ? letraMs : salida.tipo == Transicion::Corte ? corteMs : salida.duracionMs;
+	salida.tapada = tapada;
+	ponerRotulo(salida.letra, estiloLetra(clave), letraVisible(clave), msLetra);
+	if (destino == salida.actual)
+		return;
+	const Transicion tipo = haySoloUnaVez_ ? unaVez_ : salida.tipo;
+	if (tipo == Transicion::Corte)
+		obs_transition_start(salida.transicion, OBS_TRANSITION_MODE_AUTO, corteMs, destino);
+	else
+		obs_transition_start(salida.transicion, OBS_TRANSITION_MODE_AUTO, uint32_t(salida.duracionMs), destino);
+	ultimas_.insert(clave, tipo);
+	obs_source_release(salida.actual);
+	salida.actual = obs_source_get_ref(destino);
+}
+
+void Motor::aplicarRetorno()
+{
+	const bool distinto = retornoDistinto();
+	retornoSeparado_ = distinto;
+	if (!distinto && retornoEspejo_)
+		return;
+	const auto sala = salidas_.constFind(Salidas::sala);
+	if (sala == salidas_.constEnd())
+		return;
+	// Su lienzo se crea la primera vez que hace falta.
+	if (!salidas_.contains(Salidas::retorno)) {
+		const SalidaMotor nueva = crearSalida(Salidas::retorno, u"Retorno"_s);
+		QMutexLocker bloqueo(&mutex_);
+		salidas_.insert(Salidas::retorno, nueva);
+	}
+	SalidaMotor &salida = salidas_[Salidas::retorno];
+	// Cambia como la Sala, también si se le eligió corte o fundido sobre la marcha.
+	salida.tipo = salidas_[Salidas::sala].tipo;
+	salida.duracionMs = salidas_[Salidas::sala].duracionMs;
+	if (retornoEspejo_) {
+		// Empieza a separarse: parte de lo que se está viendo en la Sala.
+		const SalidaMotor &de = salidas_[Salidas::sala];
+		obs_transition_set(salida.transicion, de.actual);
+		obs_source_release(salida.actual);
+		salida.actual = obs_source_get_ref(de.actual);
+		salida.tapada = de.tapada;
+		ponerRotulo(salida.letra, estiloLetra(Salidas::sala), letraVisible(Salidas::sala), 0);
+		QMutexLocker bloqueo(&mutex_);
+		retornoEspejo_ = false;
+	}
+	aplicarSalida(Salidas::retorno, salida);
+	retornoIgualEn_ = distinto ? -1 : tiempo_.elapsed() + std::max(salida.duracionMs, letraMs) + 100;
+}
+
+void Motor::espejarRetorno()
+{
+	retornoIgualEn_ = -1;
+	{
+		QMutexLocker bloqueo(&mutex_);
+		retornoEspejo_ = true;
+	}
+	const auto it = salidas_.find(Salidas::retorno);
+	if (it == salidas_.end())
+		return;
+	// Vacío, su lienzo no cuesta nada.
+	obs_transition_set(it->transicion, nullptr);
+	obs_source_release(it->actual);
+	it->actual = nullptr;
+	obs_transition_set(it->letra.transicion, nullptr);
+	soltarRotulo(it->letra);
+}
+
 // Lo que dura el cambio que se está haciendo.
 int Motor::duracionDeCambio() const
 {
@@ -1413,6 +1507,7 @@ int Motor::duracionDeCambio() const
 void Motor::soltarFuente(Fuente &fuente)
 {
 	soltarRotulo(fuente.rotulo);
+	callador_.olvidar(fuente.source);
 	if (fuente.esMedio)
 		obs_source_dec_showing(fuente.source);
 	if (fuente.toma) {
@@ -1488,7 +1583,7 @@ void Motor::aplicarSonido()
 		const bool aire = alAire.contains(it.key());
 		const Recorrido va = ambiente ? Recorrido::Transmision : recorrido(it->contenido);
 		const bool aTransmision = va != Recorrido::Mesa;
-		obs_source_set_volume(it->source, float(suyo * general));
+		callador_.poner(it->source, float(suyo * general));
 		obs_source_set_muted(it->source, muda);
 		// Lo que va solo a la mesa no entra en la transmisión ni en la grabación.
 		obs_source_set_audio_mixers(it->source, aTransmision ? 0x3Fu : 0u);
@@ -1539,7 +1634,11 @@ void Motor::orden(const QUuid &entrada, Orden orden)
 			// La rampa solo alcanza al audio que aún no había llegado. Lo ya guardado
 			// puede salir en el último bloque de la transición: el volumen, que se aplica
 			// al mezclar, lo tapa.
-			it->callarEn = suelto ? -1 : tiempo_.elapsed() + rampa;
+			if (!suelto) {
+				if (const float suyo = obs_source_get_volume(it->source); suyo > 0)
+					it->volumenAntes = suyo;
+				callador_.callar(it->source, rampa);
+			}
 		} else {
 			pausarFuente(*it);
 		}
@@ -1578,7 +1677,7 @@ void Motor::reproducirFuente(Fuente &fuente)
 	fuente.quiere = true;
 	fuente.rebobinarEn = -1;
 	fuente.pausarEn = -1;
-	fuente.callarEn = -1;
+	callador_.olvidar(fuente.source);
 	if (fuente.volumenAntes >= 0 && obs_source_get_volume(fuente.source) == 0)
 		obs_source_set_volume(fuente.source, fuente.volumenAntes);
 	fuente.volumenAntes = -1;
@@ -1625,6 +1724,7 @@ void Motor::pausarFuente(Fuente &fuente)
 	fuente.quiere = false;
 	fuente.rebobinarEn = -1;
 	fuente.pausarEn = -1;
+	callador_.olvidar(fuente.source);
 	if (fuente.propio)
 		return;
 	// Pausar un archivo terminado lo dejaría sin poder reiniciarse.
@@ -1673,15 +1773,12 @@ void Motor::buscarEnFuente(Fuente &fuente, qint64 ms)
 void Motor::pulso()
 {
 	const qint64 ahora = tiempo_.elapsed();
+	if (retornoIgualEn_ >= 0 && ahora >= retornoIgualEn_)
+		espejarRetorno();
 	atenderAmbiente(ahora);
 	QList<QUuid> terminadas;
 	for (auto it = fuentes_.begin(); it != fuentes_.end(); ++it) {
 		Fuente &f = *it;
-		if (f.callarEn >= 0 && ahora >= f.callarEn) {
-			f.volumenAntes = obs_source_get_volume(f.source);
-			obs_source_set_volume(f.source, 0);
-			f.callarEn = -1;
-		}
 		if (f.pausarEn >= 0 && ahora >= f.pausarEn) {
 			const qint64 rebobinar = f.rebobinarEn;
 			pausarFuente(f);
@@ -2089,7 +2186,7 @@ void Motor::probarGeneral(double volumen)
 		return;
 	for (auto it = fuentes_.begin(); it != fuentes_.end(); ++it)
 		if (it->toma)
-			obs_source_set_volume(it->source, float(it->toma->ganancia * volumen));
+			callador_.poner(it->source, float(it->toma->ganancia * volumen));
 }
 
 Nivel Motor::nivel(const QUuid &entrada)
@@ -2338,7 +2435,8 @@ bool Motor::escuchando(const QUuid &entrada) const
 obs_canvas_t *Motor::lienzo(const QUuid &salida) const
 {
 	QMutexLocker bloqueo(&mutex_);
-	const auto it = salidas_.constFind(salida);
+	// En espejo, el retorno es el lienzo de la Sala.
+	const auto it = salidas_.constFind(salida == Salidas::retorno && retornoEspejo_ ? Salidas::sala : salida);
 	return it != salidas_.constEnd() ? obs_canvas_get_ref(it->canvas) : nullptr;
 }
 
@@ -2475,9 +2573,7 @@ bool Motor::enUso(const QUuid &entrada) const
 {
 	if (!sesion_)
 		return false;
-	return sesion_->suena(entrada) || std::ranges::any_of(sesion_->proyecto().salidas(), [&](const Salida &s) {
-			   return sesion_->alAire(s.id) == entrada;
-		   });
+	return sesion_->suena(entrada) || sesion_->enSalida(entrada);
 }
 
 void Motor::ponerModoAmbiente(Ambiente::Modo modo)

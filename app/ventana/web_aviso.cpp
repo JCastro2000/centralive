@@ -9,6 +9,8 @@
 #include "sesion.h"
 #include "web.h"
 
+#include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -70,6 +72,28 @@ void Ventana::paginaCaida(const QString &nombre, const QUuid &id, bool recargada
 						   : u" Está al aire y puede haberse quedado congelada."_s;
 	fijarAviso({u"caida:"_s + id.toString(), u"La página «%1» se cerró"_s.arg(nombre), texto, alAire});
 	marcarCaidas();
+}
+
+void Ventana::avisarCierreInesperado()
+{
+	fijarAviso({u"cierre"_s, u"Se cerró de forma inesperada"_s,
+				u"El proyecto está como lo dejaste. Nada vuelve a transmitir solo."_s, false});
+}
+
+void Ventana::terminarSesion()
+{
+	guardarAhora();
+	detenerTransmision();
+	motor_.detenerGrabacion();
+	motor_.detenerRepeticion();
+	motor_.detenerCamaraVirtual();
+	// Que la grabación termine de escribirse.
+	QElapsedTimer t;
+	t.start();
+	while (motor_.ocupado() && t.elapsed() < 4000)
+		QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents, 50);
+	if (alFinDeSesion)
+		alFinDeSesion();
 }
 
 void Ventana::actualizarPagina(const QUuid &id)

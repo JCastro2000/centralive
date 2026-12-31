@@ -7,6 +7,7 @@
 
 void probarAnteriores();
 void probarLetras();
+void probarRetorno();
 
 namespace {
 
@@ -509,6 +510,7 @@ int main()
 	probarSalidas();
 	probarSesionConVariasSalidas();
 	probarVaciar();
+	probarRetorno();
 	probarEncajar();
 	probarEdicion();
 	probarGuardado();

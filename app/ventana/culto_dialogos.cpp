@@ -144,6 +144,9 @@ QString describirPaso(const Paso &p, const Proyecto &proyecto, const Culto &cult
 		return (p.numero ? u"Mostrar la letra del himno %1"_s.arg(p.numero) : u"Mostrar la letra del himno"_s) + donde;
 	case TipoPaso::Versiculo: return u"Mostrar %1"_s.arg(p.texto) + donde;
 	case TipoPaso::QuitarLetra: return u"Quitar la letra"_s;
+	case TipoPaso::RetornoPrevio: return u"Enviar el Previo al retorno"_s;
+	case TipoPaso::RetornoIgual: return u"Retorno igual a la Sala"_s;
+	case TipoPaso::RetornoNegro: return p.activar ? u"Retorno a negro"_s : u"Quitar el negro del retorno"_s;
 	case TipoPaso::Patente: return p.activar ? u"Mostrar la patente escrita"_s : u"Quitar el aviso de patente"_s;
 	case TipoPaso::Video:
 		return (p.activar ? u"Reproducir "_s : u"Pausar "_s) +
@@ -358,6 +361,9 @@ const std::pair<const char *, TipoPaso> tiposDePaso[] = {
 	{"Pausar o reanudar el seguimiento", TipoPaso::Seguimiento},
 	{"Alternar cámara general y PTZ", TipoPaso::Alternar},
 	{"Ejecutar otra automatización", TipoPaso::Automatizacion},
+	{"Enviar el Previo al retorno", TipoPaso::RetornoPrevio},
+	{"Retorno igual a la Sala", TipoPaso::RetornoIgual},
+	{"Retorno a negro", TipoPaso::RetornoNegro},
 };
 
 class EditorAutomatizaciones : public QDialog {
@@ -720,8 +726,11 @@ private:
 				   [ids](Paso &q, int i) { q.automatizacion = ids.at(i); });
 			break;
 		}
+		case TipoPaso::RetornoNegro: si(u"Poner"_s, u"Quitar"_s); break;
 		case TipoPaso::QuitarLetra:
-		case TipoPaso::EsperarCamara: break;
+		case TipoPaso::EsperarCamara:
+		case TipoPaso::RetornoPrevio:
+		case TipoPaso::RetornoIgual: break;
 		}
 		en->addStretch();
 	}

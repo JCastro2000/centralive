@@ -65,6 +65,8 @@ public:
 	// En pantallas bajas la imagen se achica (sin deformarse) para dejar sitio abajo.
 	void limitarAlto(int alto);
 	QVBoxLayout *pie() const { return pie_; }
+	// Algo más, debajo de todo.
+	void agregarFranja(QWidget *franja);
 	// Un botón pequeño en la cabecera.
 	QPushButton *botonCabecera(const QString &texto, const QString &ayuda);
 	Pantalla *pantalla() const { return pantalla_; }

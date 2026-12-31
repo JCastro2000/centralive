@@ -15,6 +15,7 @@
 #include <QImage>
 #include <QMutex>
 #include "aviso.h"
+#include "callador.h"
 #include "letras.h"
 
 #include <algorithm>
@@ -135,6 +136,8 @@ public:
 	static QString codificadorPredeterminado();
 
 	// Páginas web. El navegador (Chromium) solo se carga al usarlo por primera vez.
+	// Lo carga la primera página; las pruebas, para salir con él en marcha.
+	bool cargarNavegador(QString *motivo);
 	bool navegadorCargado() const { return navegador_; }
 	// Vuelve a pedir la página de la entrada, sin usar lo guardado.
 	void recargarWeb(const QUuid &entrada);
@@ -175,6 +178,12 @@ public:
 
 	void ponerTapa(const QUuid &salida, Tapa tapa);
 	Tapa tapa(const QUuid &salida) const { return tapas_.value(salida, Tapa::Ninguna); }
+	// El retorno (Salidas::retorno) enseña lo de la Sala, sin dibujarlo dos veces, salvo
+	// que se le haya pedido otra cosa, negro o una tapa propia.
+	bool retornoDistinto() const;
+	// Verdadero mientras sus pantallas dibujan el lienzo de la Sala.
+	bool retornoEnEspejo() const { return retornoEspejo_; }
+	void ponerPatenteEnRetorno(bool poner) { patenteEnRetorno_ = poner; }
 	// La salida tal como se ve ahora, a la resolución de base.
 	QImage capturar(const QUuid &salida) const;
 	// Lo que se dibuja en una pantalla de esa salida: su lienzo y, en la sala, el aviso
@@ -373,8 +382,7 @@ private:
 		obs_source_t *fundido = nullptr;
 		// Al quitarla, se pausa cuando termina de apagarse el sonido.
 		qint64 pausarEn = -1;
-		qint64 callarEn = -1;    // Al salir con la imagen, cuándo se deja en cero.
-		float volumenAntes = -1; // El que tenía antes de dejarlo en cero.
+		float volumenAntes = -1; // El que tenía antes de que lo calle callador_.
 		// Su archivo no estaba al abrirla.
 		bool faltaba = false;
 		bool reanudar = false;
@@ -481,6 +489,13 @@ private:
 	bool enUso(const QUuid &entrada) const;
 	void soltarSobrantes();
 	void aplicar();
+	// Lleva a un lienzo lo que la sesión dice que se ve en esa salida.
+	void aplicarSalida(const QUuid &id, SalidaMotor &salida);
+	void aplicarRetorno();
+	// El retorno vuelve a dibujar el lienzo de la Sala y suelta lo suyo.
+	void espejarRetorno();
+	// Lo que la tapa de verdad, que en el retorno puede ser la de la Sala.
+	Tapa tapaVista(const QUuid &salida) const;
 	void aplicarSonido();
 	void orden(const QUuid &entrada, Orden orden);
 	bool rebobinarSiTermino(const QUuid &entrada);
@@ -508,6 +523,7 @@ private:
 		qint64 soltar = -1;
 	};
 	QHash<QUuid, Canal> canales_;
+	Callador callador_;
 	void soltarFuente(Fuente &fuente);
 	void tomarAudio(Fuente &fuente);
 	// Un corte dura dos cuadros: no se ve, y el sonido no chasquea.
@@ -582,7 +598,6 @@ private:
 	qint64 pausadaEn_ = -1;
 
 	// Lo de motor/extras.cpp.
-	bool cargarNavegador(QString *motivo);
 	bool navegador_ = false;
 	QString falloNavegador_;
 	QString tipoCamaraVirtual_;
@@ -614,6 +629,10 @@ private:
 	Letra letra_;
 	QList<QUuid> salidasLetra_;
 	QHash<QUuid, Tapa> tapas_;
+	std::atomic<bool> retornoEspejo_ = true;
+	std::atomic<bool> retornoSeparado_ = false;
+	std::atomic<bool> patenteEnRetorno_ = false;
+	qint64 retornoIgualEn_ = -1; // Cuándo acaba de volver a ser como la Sala.
 	AvisoEnSala avisoEnSala_;
 	QHash<QUuid, obs_source_t *> fuentesTapa_;
 	QString carpetaMotor_;

@@ -507,7 +507,8 @@ void probarServidor(const QString &base)
 	COMPROBAR(ayudante.post("/api/orden", orden("patente.mostrar", "p1")).estado == 200);
 	for (const char *prohibida : {"lanzar", "negro", "logo", "video.reproducir", "camara.detener", "camara.alternar",
 								  "seguimiento.pausar", "camara.posicion", "orden.siguiente", "orden.anterior",
-								  "orden.punto", "automatizacion.ejecutar", "automatizacion.detener"})
+								  "orden.punto", "automatizacion.ejecutar", "automatizacion.detener", "retorno.previo",
+								  "retorno.igual", "retorno.negro"})
 		COMPROBAR(ayudante.post("/api/orden", orden(prohibida, "x")).estado == 403);
 	COMPROBAR(ayudante.get("/api/miniatura?id=x").estado == 403);
 	COMPROBAR(ayudante.post("/api/orden", orden("configuracion", "y")).estado == 400);

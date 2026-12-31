@@ -116,6 +116,9 @@ Asistente::Asistente(Ventana &ventana) : ventana_(ventana), motor_(ventana.motor
 		if (monitor_.isEmpty() && !m.principal)
 			monitor_ = m.id;
 	abrirSala_ = ventana_.sala().monitorRecordado().isEmpty() || ventana_.sala().abrirAlIniciar();
+	retornoTocado_ = ventana_.retornoActivo();
+	retorno_ = retornoTocado_;
+	retornoMonitor_ = ventana_.retorno().monitorRecordado();
 
 	auto *todo = new QVBoxLayout(this);
 	auto *cabecera = new QHBoxLayout;
@@ -511,9 +514,20 @@ QWidget *Asistente::armarSala()
 		connect(b, &QRadioButton::toggled, this, [this, id = m.id](bool si) {
 			if (si)
 				monitor_ = id;
+			proponerRetorno();
 		});
 		en->addWidget(b);
 	}
+	auto *enVentana = new QRadioButton(u"En una ventana, para ClickShare"_s);
+	enVentana->setObjectName(u"salaEnVentana"_s);
+	enVentana->setChecked(monitor_ == SalidaSala::enVentana);
+	grupo->addButton(enVentana);
+	connect(enVentana, &QRadioButton::toggled, this, [this](bool si) {
+		if (si)
+			monitor_ = SalidaSala::enVentana;
+		proponerRetorno();
+	});
+	en->addWidget(enVentana);
 	if (!hayOtra) {
 		auto *aviso = texto(u"Solo hay una pantalla. Conecta el proyector y usa la opción «Extender» de Windows "
 							u"(tecla Windows + P); luego repite este asistente."_s);
@@ -532,8 +546,51 @@ QWidget *Asistente::armarSala()
 	abrir->setChecked(abrirSala_);
 	connect(abrir, &QCheckBox::toggled, this, [this](bool v) { abrirSala_ = v; });
 	en->addWidget(abrir);
+	casillaRetorno_ = new QCheckBox(u"Usar además un retorno: la pantalla que ve el escenario"_s);
+	casillaRetorno_->setObjectName(u"asistenteRetorno"_s);
+	connect(casillaRetorno_, &QCheckBox::clicked, this, [this](bool v) {
+		retorno_ = v;
+		retornoTocado_ = true;
+		proponerRetorno();
+	});
+	en->addWidget(casillaRetorno_);
+	listaRetorno_ = new QComboBox;
+	listaRetorno_->setObjectName(u"asistenteMonitorRetorno"_s);
+	int n = 0;
+	for (const Monitor &m : std::as_const(monitores_)) {
+		++n;
+		if (!m.principal)
+			listaRetorno_->addItem(u"Pantalla %1: %2"_s.arg(n).arg(m.nombre), m.id);
+	}
+	connect(listaRetorno_, &QComboBox::activated, this, [this](int i) {
+		retornoMonitor_ = listaRetorno_->itemData(i).toString();
+		retornoTocado_ = true;
+	});
+	en->addWidget(listaRetorno_);
+	proponerRetorno();
 	en->addStretch();
 	return p;
+}
+
+void Asistente::proponerRetorno()
+{
+	if (!casillaRetorno_)
+		return;
+	QString libre;
+	for (const Monitor &m : std::as_const(monitores_))
+		if (libre.isEmpty() && !m.principal && m.id != monitor_)
+			libre = m.id;
+	if (!retornoTocado_) {
+		retorno_ = !libre.isEmpty();
+		retornoMonitor_ = libre;
+	} else if (retornoMonitor_.isEmpty()) {
+		retornoMonitor_ = libre;
+	}
+	const int i = listaRetorno_->findData(retornoMonitor_);
+	listaRetorno_->setCurrentIndex(i);
+	casillaRetorno_->setChecked(retorno_);
+	casillaRetorno_->setEnabled(listaRetorno_->count() > 0);
+	listaRetorno_->setVisible(retorno_ && listaRetorno_->count() > 0);
 }
 
 // ---- Mesa ---------------------------------------------------------------------
@@ -753,6 +810,17 @@ QStringList Asistente::cambios() const
 					ip, c.ptzIp.isEmpty() ? u"ninguna"_s : c.ptzIp));
 		}
 	}
+	if (!omitido_[Sala]) {
+		const bool antes = ventana_.retornoActivo();
+		for (const Monitor &m : monitores_)
+			if (retorno_ && m.id == retornoMonitor_ &&
+				(!antes || retornoMonitor_ != ventana_.retorno().monitorRecordado()))
+				lista.append(u"El retorno irá en «%1»."_s.arg(m.nombre));
+		if (antes && !retorno_)
+			lista.append(u"Se apaga el retorno."_s);
+		if (monitor_ == SalidaSala::enVentana && monitor_ != ventana_.sala().monitorRecordado())
+			lista.append(u"La sala irá en una ventana, para ClickShare."_s);
+	}
 	if (!omitido_[Sala] && !monitor_.isEmpty() &&
 		(monitor_ != ventana_.sala().monitorRecordado() || abrirSala_ != ventana_.sala().abrirAlIniciar())) {
 		for (const Monitor &m : monitores_)
@@ -796,9 +864,10 @@ QStringList Asistente::faltan() const
 		lista.append(ip.isEmpty() ? u"La dirección IP para mover la cámara PTZ."_s
 								  : u"La dirección «%1» de la cámara PTZ no vale: no se guarda."_s.arg(ip));
 	if (ventana_.sala().monitorRecordado().isEmpty() &&
-		(omitido_[Sala] || std::ranges::none_of(monitores_, [this](const Monitor &m) {
-			 return m.id == monitor_ && !m.principal;
-		 })))
+		(omitido_[Sala] || (monitor_ != SalidaSala::enVentana &&
+							std::ranges::none_of(monitores_, [this](const Monitor &m) {
+								return m.id == monitor_ && !m.principal;
+							}))))
 		lista.append(u"La pantalla de la sala."_s);
 	const bool omitida = omitido_[Mesa];
 	if (!p.buscar(p.mesa()) && (omitida || entradaMesa_.isEmpty()))
@@ -911,6 +980,21 @@ void Asistente::terminar()
 				else
 					ventana_.sala().recordar(monitor_);
 			}
+		if (monitor_ == SalidaSala::enVentana) {
+			ventana_.sala().ponerAbrirAlIniciar(abrirSala_);
+			if (abrirSala_)
+				ventana_.sala().abrirEn(monitor_, false);
+			else
+				ventana_.sala().recordar(monitor_);
+		}
+		if (retorno_ && !retornoMonitor_.isEmpty()) {
+			if (!ventana_.retornoActivo() || ventana_.retorno().monitorRecordado() != retornoMonitor_) {
+				ventana_.retorno().recordar(retornoMonitor_);
+				ventana_.ponerRetorno(true);
+			}
+		} else if (!retorno_ && ventana_.retornoActivo()) {
+			ventana_.ponerRetorno(false);
+		}
 	}
 	clave_->clear();
 	if (alCerrar)

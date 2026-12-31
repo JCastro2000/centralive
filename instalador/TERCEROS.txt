@@ -5,7 +5,7 @@ Programas y bibliotecas de terceros incluidos
   Incluye el modulo del navegador (obs-browser, https://github.com/obsproject/obs-browser)
   y la camara virtual de OBS (obs-virtualcam-module32/64.dll), tambien GPLv2 o posterior.
 - Chromium Embedded Framework, con Chromium (paginas web como entrada). Licencia BSD y las
-  de lo que lleva dentro: carpeta "cef". Codigo: https://bitbucket.org/chromiumembedded/cef
+  de lo que lleva dentro: carpeta "cef" (la lista completa, en cef/CREDITS.zip). Codigo: https://bitbucket.org/chromiumembedded/cef
 - SQLite 3.55.0 (dentro del programa, para leer Biblias de otros programas). Dominio
   publico. https://sqlite.org
 - Qt 6. LGPLv3 (carpeta "qt6"). Se enlaza en bibliotecas aparte, que se pueden sustituir.

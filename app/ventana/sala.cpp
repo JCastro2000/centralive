@@ -19,6 +19,8 @@ QString SalidaSala::identificador(const QScreen *pantalla)
 
 QList<PantallaDisponible> SalidaSala::disponibles()
 {
+	if (simuladas)
+		return simuladas();
 	QList<PantallaDisponible> lista;
 	for (const QScreen *p : QGuiApplication::screens())
 		lista.append({identificador(p), p == QGuiApplication::primaryScreen()});
@@ -43,11 +45,21 @@ SalidaSala::SalidaSala(Motor &motor, QWidget *operador, QSettings &ajustes, cons
 		if (ventana_ && identificador(quitada) == eleccion_.id) {
 			quitarVentana();
 			if (alAviso)
-				alAviso(u"Se desconectó el monitor de la sala. La salida volverá sola al reconectarlo."_s);
+				alAviso(salida_ == Salidas::sala
+							? u"Se desconectó el monitor de la sala. La salida volverá sola al reconectarlo."_s
+							: u"Se desconectó el monitor de «%1». La salida volverá sola al reconectarlo."_s.arg(
+								  nombre_));
 		}
 		luego();
 	});
 	connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this, luego);
+	atras_.setSingleShot(true);
+	connect(&atras_, &QTimer::timeout, this, [this] { devolverAtras(); });
+	vigilar_.setInterval(400);
+	connect(&vigilar_, &QTimer::timeout, this, [this] { restaurar(); });
+	// Al volver al programa, la ventana traída al frente vuelve detrás.
+	if (operador_)
+		operador_->installEventFilter(this);
 }
 
 SalidaSala::~SalidaSala()
@@ -60,9 +72,19 @@ bool SalidaSala::eventFilter(QObject *objeto, QEvent *evento)
 	// Alt+F4 sobre la sala.
 	if (objeto == ventana_ && evento->type() == QEvent::Close) {
 		evento->ignore();
-		QMetaObject::invokeMethod(this, [this] { cerrar(); }, Qt::QueuedConnection);
+		QMetaObject::invokeMethod(
+			this,
+			[this] {
+				// ClickShare deja de compartirla: con algo al aire, se pregunta.
+				if (enModoVentana() && enUso && enUso() && confirmarCierre && !confirmarCierre())
+					return;
+				cerrar();
+			},
+			Qt::QueuedConnection);
 		return true;
 	}
+	if (objeto == operador_ && evento->type() == QEvent::WindowActivate && delante_)
+		QMetaObject::invokeMethod(this, [this] { devolverAtras(); }, Qt::QueuedConnection);
 	return false;
 }
 
@@ -74,6 +96,23 @@ QWidget *SalidaSala::ventana() const
 void SalidaSala::llenarMenu(QMenu &menu)
 {
 	int numero = 0;
+	if (salida_ == Salidas::sala) {
+		QAction *ventana = menu.addAction(u"En una ventana, para ClickShare"_s);
+		ventana->setObjectName(u"salaEnVentana"_s);
+		ventana->setCheckable(true);
+		ventana->setChecked(enModoVentana());
+		connect(ventana, &QAction::triggered, this, [this] { abrirEn(enVentana, false); });
+		QAction *frente = menu.addAction(u"Traer al frente para elegirla en ClickShare"_s);
+		frente->setObjectName(u"salaAlFrente"_s);
+		frente->setEnabled(enModoVentana());
+		// Después: al cerrarse el menú, el programa vuelve a quedar delante.
+		connect(frente, &QAction::triggered, this, [this] { traerAlFrente(); }, Qt::QueuedConnection);
+		menu.addAction(u"Cómo usarla con ClickShare…"_s, this, [this] {
+				if (alAyuda)
+					alAyuda();
+			})->setObjectName(u"ayudaClickShare"_s);
+		menu.addSeparator();
+	}
 	for (const QScreen *pantalla : QGuiApplication::screens()) {
 		const bool principal = pantalla == QGuiApplication::primaryScreen();
 		const QString id = identificador(pantalla);
@@ -155,7 +194,10 @@ QList<QWidget *> SalidaSala::identificar(int ms)
 	QList<QWidget *> carteles;
 	int numero = 0;
 	for (QScreen *pantalla : QGuiApplication::screens()) {
-		auto *cartel = new QLabel(QString::number(++numero), nullptr,
+		QString dice = QString::number(++numero);
+		if (const QString que = rotulo ? rotulo(identificador(pantalla)) : QString(); !que.isEmpty())
+			dice += u"<div style='font-size: 28px'>%1</div>"_s.arg(que.toHtmlEscaped());
+		auto *cartel = new QLabel(dice, nullptr,
 								  Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
 		cartel->setAttribute(Qt::WA_ShowWithoutActivating);
 		cartel->setAttribute(Qt::WA_DeleteOnClose);
@@ -184,6 +226,9 @@ void SalidaSala::quitarVentana()
 {
 	if (!ventana_)
 		return;
+	vigilar_.stop();
+	atras_.stop();
+	delante_ = false;
 	ventana_->soltar();
 	ventana_->hide();
 	ventana_->deleteLater();
@@ -194,12 +239,18 @@ void SalidaSala::quitarVentana()
 
 void SalidaSala::revisar()
 {
+	if (eleccion_.id == enVentana) {
+		revisarModoVentana();
+		return;
+	}
 	const int indice = pantallaDeSala(eleccion_, disponibles());
 	if (indice < 0) {
 		if (ventana_) {
 			quitarVentana();
 			if (alAviso)
-				alAviso(u"La salida de sala se cerró: su monitor ya no está disponible."_s);
+				alAviso(salida_ == Salidas::sala
+							? u"La salida de sala se cerró: su monitor ya no está disponible."_s
+							: u"La salida «%1» se cerró: su monitor ya no está disponible."_s.arg(nombre_));
 		}
 		return;
 	}

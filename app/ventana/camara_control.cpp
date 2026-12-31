@@ -164,10 +164,13 @@ bool ControlPtz::tapar()
 	if (!general || !proyecto->buscar(proyecto->camaraPtz()) || usaPtz(*general))
 		return false;
 	QHash<QUuid, QList<QUuid>> donde;
-	for (const Salida &s : proyecto->salidas()) {
-		const Entrada *puesta = proyecto->buscar(sesion->alAire(s.id));
-		if (puesta && !sesion->enNegro(s.id) && usaPtz(*puesta))
-			donde[puesta->id].append(s.id);
+	for (const QUuid &s : sesion->todas()) {
+		// El retorno que sigue a la Sala cambia con ella.
+		if (s == Salidas::retorno && sesion->sigueYouTube(s))
+			continue;
+		const Entrada *puesta = proyecto->buscar(sesion->alAire(s));
+		if (puesta && !sesion->enNegro(s) && usaPtz(*puesta))
+			donde[puesta->id].append(s);
 	}
 	if (donde.isEmpty())
 		return false;

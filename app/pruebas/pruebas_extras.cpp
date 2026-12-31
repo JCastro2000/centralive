@@ -3,6 +3,7 @@
 // El navegador solo ve archivos locales y 127.0.0.1; la cámara virtual y el
 // convertidor de PowerPoint son fingidos. Con una carpeta, guarda capturas.
 
+#include "../motor/parte_vacia.h"
 #include "tipos_comun.h"
 
 #include "configurar.h"
@@ -402,15 +403,40 @@ void probarRepeticionYGrabacion(Motor &motor, Programa &p, const QString &base, 
 	mas(p, "repeticion");
 	COMPROBAR(!motor.repeticion() && motor.grabando() && !guardar->isVisible());
 	motor.detenerGrabacion();
+	// Al volver, quien escribe el archivo ya terminó: cerrar el programa no deja nada a medias.
+	for (const auto &[id, nombre] : hijos())
+		COMPROBAR(nombre.compare(u"obs-ffmpeg-mux.exe"_s, Qt::CaseInsensitive) != 0);
 	int enteras = 0, total = 0;
 	for (const QString &nombre : partes())
 		if (!nombre.startsWith(u"Repetición"_s)) {
 			const int n = cuadrosDe(carpeta + u'/' + nombre);
 			enteras += n > 0;
+			std::printf("  parte %s: %lld bytes, %d cuadros, duración «%s», vídeo «%s»\n", qPrintable(nombre),
+						static_cast<long long>(QFileInfo(carpeta + u'/' + nombre).size()), n,
+						qPrintable(sonda(carpeta + u'/' + nombre, u"format=duration"_s)),
+						qPrintable(sonda(carpeta + u'/' + nombre, u"stream=codec_name"_s)));
 			++total;
 		}
 	std::printf("división: %d archivos y los %d se abren\n", total, enteras);
 	COMPROBAR(total >= 3 && enteras == total && QFile::exists(primero));
+	// La parte vacía que puede dejar un corte se reconoce, y una con grabación no: la
+	// cabecera sola es lo que hay antes del primer grupo de cuadros.
+	{
+		QFile entero(primero);
+		COMPROBAR(entero.open(QIODevice::ReadOnly));
+		const QByteArray datos = entero.readAll();
+		const qsizetype grupo = datos.indexOf(QByteArray("\x1f\x43\xb6\x75", 4));
+		COMPROBAR(grupo > 0 && grupo < 64 * 1024);
+		QFile solo(base + u"/solo-cabecera.mkv"_s);
+		COMPROBAR(solo.open(QIODevice::WriteOnly));
+		solo.write(datos.left(grupo));
+		solo.close();
+		COMPROBAR(parteVacia(solo.fileName()) && !parteVacia(primero));
+		COMPROBAR(cuadrosDe(solo.fileName()) == 0);
+		// Otro formato no se toca.
+		COMPROBAR(QFile::copy(solo.fileName(), base + u"/solo-cabecera.mp4"_s));
+		COMPROBAR(!parteVacia(base + u"/solo-cabecera.mp4"_s));
+	}
 
 	// Un corte a la fuerza de quien escribe el MKV: lo grabado se puede abrir.
 	c.dividirMinutos = 0;
@@ -519,6 +545,42 @@ void probarArchivosAusentes(const QString &base)
 		hijo.setProcessChannelMode(QProcess::ForwardedChannels);
 		hijo.start(QCoreApplication::applicationFilePath(), {u"--sin-navegador"_s, carpeta});
 		COMPROBAR(hijo.waitForFinished(40000) && hijo.exitStatus() == QProcess::NormalExit && hijo.exitCode() == 0);
+	}
+}
+
+// Salir sin apagar el motor, con el navegador en marcha. «orden»: exit() desde el propio
+// programa; «fuera»: un hilo cuyo arranque es ExitProcess, que es como lo manda salir otro
+// programa (el «timeout» de Git Bash, por ejemplo). El módulo del navegador no debe
+// acabar en abort (0xc0000409).
+int salirSinCerrar(const QString &modo, const QString &base)
+{
+	OpcionesMotor opciones;
+	opciones.configuracion = base + u"/motor-"_s + modo;
+	opciones.escuchar = false;
+	QString motivo;
+	std::unique_ptr<Motor> motor = Motor::iniciar(opciones, &motivo);
+	if (!motor || !motor->cargarNavegador(&motivo))
+		return 9;
+	obs_source_create_private("browser_source", "salida", nullptr);
+	esperar(2000);
+	if (modo == u"orden"_s)
+		std::exit(0);
+	CreateThread(nullptr, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>(&ExitProcess), nullptr, 0, nullptr);
+	Sleep(20000);
+	return 8;
+}
+
+void probarSalidasSinCerrar(const QString &base)
+{
+	for (const QString &modo : {u"orden"_s, u"fuera"_s}) {
+		QProcess hijo;
+		sinVentana(hijo);
+		hijo.setProcessChannelMode(QProcess::ForwardedChannels);
+		hijo.start(QCoreApplication::applicationFilePath(), {u"--salir-sin-cerrar"_s, modo, base});
+		COMPROBAR(hijo.waitForFinished(40000));
+		// 1: la red de seguridad lo terminó antes de que el módulo abortara. 0: no hizo falta.
+		std::printf("salir sin cerrar (%s): código %08x\n", qPrintable(modo), unsigned(hijo.exitCode()));
+		COMPROBAR(hijo.exitCode() == 0 || hijo.exitCode() == 1);
 	}
 }
 
@@ -957,6 +1019,21 @@ void retratar(Motor &motor, Programa &p)
 
 } // namespace
 
+// Windows cierra la sesión mientras se graba: se termina la grabación antes de contestar.
+void probarFinDeSesion(Motor &motor, Programa &p)
+{
+	bool avisado = false;
+	p.ventana->alFinDeSesion = [&avisado] { avisado = true; };
+	const QString carpeta = p.ventana->configuracion().carpeta;
+	COMPROBAR(motor.grabar(carpeta).isEmpty());
+	esperar(600);
+	SendMessageW(reinterpret_cast<HWND>(p.ventana->winId()), WM_ENDSESSION, TRUE, 0);
+	COMPROBAR(avisado && !motor.ocupado());
+	p.ventana->alFinDeSesion = nullptr;
+	p.ventana->avisarCierreInesperado();
+	COMPROBAR(p.ventana->alertas().contains(u"Se cerró de forma inesperada"_s));
+}
+
 int main(int argc, char *argv[])
 {
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -1014,6 +1091,8 @@ int main(int argc, char *argv[])
 	ponerQtEnEspanol(aplicacion);
 	if (!capturas.isEmpty())
 		qputenv("CAPTURAS", capturas.toUtf8());
+	if (argc > 3 && QByteArray(argv[1]) == "--salir-sin-cerrar")
+		return salirSinCerrar(aplicacion.arguments().at(2), aplicacion.arguments().at(3));
 
 	std::thread([] {
 		std::this_thread::sleep_for(std::chrono::seconds(200));
@@ -1026,6 +1105,7 @@ int main(int argc, char *argv[])
 	QTemporaryDir temporal;
 	const QString base = temporal.path();
 	probarArchivosAusentes(base);
+	probarSalidasSinCerrar(base);
 	const QString imagenRoja = pintar(base + u"/roja.png"_s, rojo);
 	const QString imagenVerde = pintar(base + u"/verde.png"_s, verde);
 	const QString video = base + u"/movimiento.mp4"_s;
@@ -1064,6 +1144,7 @@ int main(int argc, char *argv[])
 		probarProcesoQueMuere(*motor, p, base);
 		probarPaginasQueNoCargan(*motor, p, base);
 		probarRepeticionAlTransmitir(*motor, base);
+		probarFinDeSesion(*motor, p);
 		retratar(*motor, p);
 	}
 	motor.reset();

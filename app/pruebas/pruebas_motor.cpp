@@ -216,7 +216,8 @@ void probarMotor(const QString &carpeta)
 	COMPROBAR(parecido(yt, 300, H / 2, blanco));
 	COMPROBAR(parecido(yt, 315, H / 2, negro));
 	COMPROBAR(parecido(yt, W / 2, 3, blanco) && parecido(yt, W / 2, H - 4, blanco));
-	COMPROBAR(centro(*motor, SALA, blanco));
+	// Cada salida empieza su cambio por su cuenta: puede ir un cuadro detrás.
+	COMPROBAR(llega([&] { return centro(*motor, SALA, blanco); }));
 
 	sesion.lanzar(hori, {SALA});
 	// 600x200 en 1920x1080: 640 de alto, centrada. En la muestra, de y=55 a y=215.

@@ -13,6 +13,8 @@
 obligatorio    centralive.exe
 obligatorio    convertir_pdf.exe
 obligatorio    guardian_ptz.exe
+# Deja un volcado si el programa se cierra de golpe.
+obligatorio    vigilante.exe
 obligatorio    obs-ffmpeg-mux.exe
 # Las preguntan los módulos de OBS para saber qué codificadores tiene la tarjeta.
 obligatorio    obs-nvenc-test.exe

@@ -646,9 +646,9 @@ QString PanelCulto::alAire()
 {
 	Sesion &s = entorno_.sesion();
 	QString huella;
-	for (const Salida &salida : proyecto().salidas())
-		huella += s.alAire(salida.id).toString() + (s.enNegro(salida.id) ? u"n"_s : u""_s) +
-				  QString::number(int(entorno_.motor.tapa(salida.id))) + u';';
+	for (const QUuid &suya : s.todas())
+		huella += s.alAire(suya).toString() + (s.enNegro(suya) ? u"n"_s : u""_s) +
+				  QString::number(int(entorno_.motor.tapa(suya))) + u';';
 	if (entorno_.motor.hayLetra())
 		huella += entorno_.motor.letra().texto + u'|' + entorno_.motor.letra().pie;
 	return huella;
@@ -745,6 +745,18 @@ QString PanelCulto::hacer(const Paso &p)
 	}
 	case TipoPaso::Versiculo: return ponerCita(p.texto, 0, salidasDeLetra(p.destino));
 	case TipoPaso::QuitarLetra: quitarMiLetra(); return {};
+	case TipoPaso::RetornoPrevio:
+		if (!entorno_.retorno(u"retorno:previo"_s))
+			return u"el retorno está apagado."_s;
+		return {};
+	case TipoPaso::RetornoIgual:
+		if (!entorno_.retorno(u"retorno:igual"_s))
+			return u"el retorno está apagado."_s;
+		return {};
+	case TipoPaso::RetornoNegro:
+		if (sesion.negroPropio(Salidas::retorno) != p.activar && !entorno_.retorno(u"retorno:negro"_s))
+			return u"el retorno está apagado."_s;
+		return {};
 	case TipoPaso::Patente:
 		if (!p.activar) {
 			entorno_.lateral.quitar();
@@ -803,9 +815,9 @@ QString PanelCulto::hacer(const Paso &p)
 bool PanelCulto::ptzAlAire()
 {
 	Sesion &sesion = entorno_.sesion();
-	return std::ranges::any_of(proyecto().salidas(), [&](const Salida &s) {
-		const Entrada *e = proyecto().buscar(sesion.alAire(s.id));
-		return e && !sesion.enNegro(s.id) && entorno_.camara.usaPtz(*e);
+	return std::ranges::any_of(sesion.todas(), [&](const QUuid &s) {
+		const Entrada *e = proyecto().buscar(sesion.alAire(s));
+		return e && !sesion.enNegro(s) && entorno_.camara.usaPtz(*e);
 	});
 }
 
@@ -831,11 +843,11 @@ QString PanelCulto::taparPtz()
 		return u"la cámara general no da imagen: se deja la PTZ."_s;
 	Sesion &sesion = entorno_.sesion();
 	Destinos donde;
-	for (const Salida &s : proyecto().salidas()) {
-		const Entrada *e = proyecto().buscar(sesion.alAire(s.id));
-		if (e && !sesion.enNegro(s.id) && entorno_.camara.usaPtz(*e) &&
-			(s.id == Salidas::youtube || !sesion.sigueYouTube(s.id)))
-			donde.insert(s.id);
+	for (const QUuid &s : sesion.todas()) {
+		const Entrada *e = proyecto().buscar(sesion.alAire(s));
+		if (e && !sesion.enNegro(s) && entorno_.camara.usaPtz(*e) &&
+			(s == Salidas::youtube || !sesion.sigueYouTube(s)))
+			donde.insert(s);
 	}
 	if (!donde.isEmpty()) {
 		// Con corte: un fundido todavía la enseñaría cuando ya empezó a moverse.

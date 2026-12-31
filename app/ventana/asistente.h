@@ -104,6 +104,13 @@ private:
 	QList<Monitor> monitores_;
 	QString monitor_;
 	bool abrirSala_ = true;
+	// El retorno: se propone si queda una pantalla libre, hasta que se toque.
+	void proponerRetorno();
+	QString retornoMonitor_;
+	bool retorno_ = false;
+	bool retornoTocado_ = false;
+	class QCheckBox *casillaRetorno_ = nullptr;
+	class QComboBox *listaRetorno_ = nullptr;
 
 	QString entradaMesa_, salidaMesa_, audifonos_;
 	QComboBox *entrada_ = nullptr;

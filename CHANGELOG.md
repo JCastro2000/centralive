@@ -2,7 +2,7 @@
 
 Lo más reciente va arriba. Cada versión indica la versión de OBS en que se basa.
 
-## [0.5.0] - sin publicar
+## [0.5.0] - 2026-12-31, versión de prueba
 
 Base: OBS Studio 33.0.3
 
@@ -35,6 +35,7 @@ Base: OBS Studio 33.0.3
 - Descarga de videos con yt-dlp, que se instala aparte. Probada con una herramienta fingida.
 - Canal de YouTube: programas regulares y especial, título con la fecha, miniaturas que se ajustan solas y directo creado al transmitir. Probado solo con un YouTube simulado.
 - Lista de preparación al abrir: YouTube, audio, cámaras, sala, control y disco.
+- Pantalla de retorno para el escenario, igual a la Sala o con algo distinto, y Sala en una ventana para compartirla con ClickShare. Sin probar con ClickShare real.
 - Página web, PowerPoint, repetición y cámara virtual.
 - Asistente para preparar un PC, vista de todas las entradas, micrófono ambiente automático en los himnos y teclado MIDI.
 - Paquete para USB y actualizaciones firmadas, estas últimas sin activar.
@@ -42,6 +43,8 @@ Base: OBS Studio 33.0.3
 
 ### Corregido
 - El programa podía quedarse congelado al cambiar una composición con una pieza recortada.
+- Posible chasquido al quitar un video con corte y el PC muy cargado.
+- Última parte vacía al detener una grabación dividida justo en un corte.
 - Un audio puesto dentro de una composición no llegaba a la mezcla.
 - Al mover un proyecto se perdían las imágenes de los filtros.
 - Volver a lanzar algo que ya terminó lo empieza desde el principio.

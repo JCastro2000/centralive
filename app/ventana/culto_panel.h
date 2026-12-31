@@ -40,6 +40,8 @@ struct EntornoCulto {
 	std::function<QJsonObject()> atajos;
 	ControlPtz &camara;
 	std::function<const Configuracion &()> configuracion;
+	// Hace una acción del retorno del catálogo común; falso si está apagado.
+	std::function<bool(const QString &accion)> retorno;
 };
 
 // La pestaña «Orden»: el orden del culto y las automatizaciones. Es además quien hace

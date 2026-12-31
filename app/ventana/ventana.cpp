@@ -1,6 +1,7 @@
 #include "ventana.h"
 
 #include "canal_youtube.h"
+#include "cierres.h"
 #include "preparacion.h"
 
 #include "asistente.h"
@@ -72,6 +73,7 @@ Ventana::Ventana(Motor &motor, const QString &configuracion)
 	setWindowTitle(u"Centralive"_s);
 	estadoTransmision = [this] { return motor_.estadoTransmision(); };
 	salidaSala_ = std::make_unique<SalidaSala>(motor_, this, ajustes_);
+	conectarSalida(*salidaSala_);
 	suspension_ = os_inhibit_sleep_create("Transmisión en curso");
 	salidaSala_->alAviso = [this](const QString &texto) { avisar(texto); };
 	salidaSala_->alCambiar = [this] { actualizar(); };
@@ -171,6 +173,12 @@ Ventana::~Ventana()
 	asistente_ = nullptr;
 	delete vista_;
 	vista_ = nullptr;
+	delete ampliado_;
+	quitarRetorno();
+	// Al cerrarse, una salida ya no avisa: la ventana está a medio deshacer.
+	salidaSala_->alCambiar = nullptr;
+	for (SalidaSala *salida : std::as_const(otrasSalidas_))
+		salida->alCambiar = nullptr;
 	delete configurando_;
 	configurando_ = nullptr;
 	delete editor_;
@@ -300,7 +308,13 @@ void Ventana::armar()
 								 return motivo;
 							 },
 							 [this](const QString &texto) { avisar(texto); }, [this] { return config_.atajos; }, *control_,
-							 [this]() -> const Configuracion & { return config_; }});
+							 [this]() -> const Configuracion & { return config_; },
+							 [this](const QString &accion) {
+								 if (!retornoActivo())
+									 return false;
+								 ejecutarAtajo(accion);
+								 return true;
+							 }});
 	lateral_->agregarPestana(u"Orden"_s, u"pestanaOrden"_s, culto_);
 	abajo->addWidget(mezclador_);
 	centro->addLayout(abajo, 1);
@@ -546,6 +560,7 @@ QWidget *Ventana::armarMonitores()
 	pieSala->addWidget(monitorSala_);
 	salaMonitor_->pie()->addLayout(pieSala);
 	salaMonitor_->pie()->addStretch();
+	armarRetorno();
 	return zona;
 }
 
@@ -853,6 +868,7 @@ void Ventana::actualizar()
 	monitorSala_->setToolTip(salidaSala_->visible() ? u"La sala está a pantalla completa. Cambiar o cerrar"_s
 													: u"Elegir el monitor de la proyección"_s);
 
+	pintarRetorno();
 	actualizarExtras();
 	vigilarWeb();
 	grabar_->setText(!motor_.grabando()          ? u"Grabar"_s
@@ -902,9 +918,7 @@ void Ventana::avisar(const QString &texto)
 
 bool Ventana::enUso(const QUuid &id) const
 {
-	return sesion_->suena(id) || std::ranges::any_of(proyecto_->salidas(), [&](const Salida &s) {
-			   return sesion_->alAire(s.id) == id;
-		   });
+	return sesion_->suena(id) || sesion_->enSalida(id);
 }
 
 bool Ventana::hayAlgoEnUso() const
@@ -1264,6 +1278,8 @@ void Ventana::menuEntrada(const QUuid &id, const QPoint &punto)
 					Qt::QueuedConnection);
 		}
 	}
+	if (retornoActivo() && !soloAudio(entrada->contenido))
+		accion(u"Solo al retorno"_s, [this, id] { soloAlRetorno(id); })->setObjectName(u"soloAlRetorno"_s);
 	if (tipo == TipoContenido::Composicion)
 		accion(u"Editar composición…"_s, [this, id] { abrirEditor(id); });
 	if (tipo == TipoContenido::Web)
@@ -1588,6 +1604,8 @@ QString Ventana::aplicarConfiguracion(const Configuracion &nueva, const std::opt
 	if (!motivo.isEmpty())
 		return motivo;
 	config_ = nueva;
+	// La ventana para ClickShare va a la resolución del lienzo.
+	salidaSala_->ajustar();
 	control_->configurar();
 	if (mando_)
 		mando_->configurar();
@@ -1825,6 +1843,10 @@ QList<MonitorDelPc> Ventana::monitoresParaVista() const
 {
 	// Los de la sala y las demás salidas, aunque estén cerradas la sala, no se ofrecen.
 	QStringList ocupados{salidaSala_->monitorRecordado()};
+	if (retornoActivo())
+		ocupados.append(ajustes_.value(u"salida/"_s + QUuid(Salidas::retorno).toString(QUuid::WithoutBraces) +
+									   u"/monitor"_s)
+							.toString());
 	for (const SalidaSala *s : otrasSalidas_)
 		if (s->visible())
 			ocupados.append(s->monitorRecordado());
@@ -1906,8 +1928,12 @@ void Ventana::cerrarVista()
 // Si la sala pasó a la pantalla donde está la vista, manda la sala.
 void Ventana::revisarVista()
 {
-	if (vista_ && !monitorVista_.isEmpty() && salidaSala_->visible() &&
-		salidaSala_->monitorRecordado() == monitorVista_)
+	if (!vista_ || monitorVista_.isEmpty())
+		return;
+	const auto ocupado = [this](const SalidaSala &salida) {
+		return salida.visible() && salida.monitorRecordado() == monitorVista_;
+	};
+	if (ocupado(*salidaSala_) || (retornoActivo() && ocupado(retorno())))
 		cerrarVista();
 }
 
@@ -2053,9 +2079,19 @@ SalidaSala &Ventana::salidaDe(const QUuid &id)
 	SalidaSala *&salida = otrasSalidas_[id];
 	if (!salida) {
 		const Salida *datos = proyecto_->buscarSalida(id);
-		salida = new SalidaSala(motor_, this, ajustes_, id, datos ? datos->nombre : u"Salida"_s);
+		salida = new SalidaSala(motor_, this, ajustes_, id, datos                  ? datos->nombre
+								: id == Salidas::retorno ? u"Retorno"_s
+								                         : u"Salida"_s);
 		salida->alAviso = [this](const QString &texto) { avisar(texto); };
 		salida->alCambiar = [this] { actualizar(); };
+		conectarSalida(*salida);
+		// Elegirle pantalla en el menú también lo activa.
+		if (id == Salidas::retorno)
+			salida->alCambiar = [this, salida = salida] {
+				if (salida->visible())
+					ajustes_.setValue(u"retorno/activo"_s, true);
+				actualizar();
+			};
 	}
 	return *salida;
 }
@@ -2204,13 +2240,7 @@ QList<Comprobacion> Ventana::comprobaciones(bool deFondo)
 				  u"Volver a la bóveda"_s, [] {}});
 	lista.last().alPreparar = false;
 
-	lista.append({u"Sala"_s,
-				  salidaSala_->visible() ? u"Se está mostrando en su pantalla."_s : u"La sala no está abierta."_s,
-				  salidaSala_->visible(), false, u"Elegir monitor"_s, [this] { monitorSala_->click(); }});
-	lista.last().clave = u"sala"_s;
-	// Sin pantalla para la sala, no es un paso que falte.
-	lista.last().alPreparar =
-		salidaSala_->visible() || !salidaSala_->monitorRecordado().isEmpty() || dialogos.monitores().size() > 1;
+	comprobarSalidas(lista);
 	if (controlDeJuego)
 		if (std::optional<Comprobacion> control = controlDeJuego()) {
 			control->clave = u"control"_s;
@@ -2439,6 +2469,8 @@ void Ventana::pintarAvisos()
 		if (clave.startsWith(u"caida:"_s))
 			boton(u"Actualizar la página"_s, "actualizarPagina",
 				  [this, id = QUuid::fromString(clave.mid(6))] { actualizarPagina(id); });
+		if (clave == u"cierre"_s)
+			boton(u"Guardar informe…"_s, "informeCierre", [this] { guardarInforme(); });
 		if (clave == u"repeticion"_s)
 			boton(u"Agregar a la bóveda"_s, "agregarRepeticion", [this] {
 				agregarABoveda(ultimaRepeticion_);
@@ -2691,6 +2723,9 @@ bool Ventana::nativeEvent(const QByteArray &tipo, void *mensaje, qintptr *result
 		teclado_->pulsadoGlobal(id);
 		return true;
 	}
+	// Windows puede terminar el proceso en cuanto se conteste.
+	if (esFinDeSesion(mensaje))
+		terminarSesion();
 	return QMainWindow::nativeEvent(tipo, mensaje, resultado);
 }
 
@@ -2823,6 +2858,9 @@ void Ventana::ejecutarAtajo(const QString &accion)
 											   [this](const Salida &s) { return !sesion_->enNegro(s.id); });
 		for (const Salida &s : proyecto_->salidas())
 			sesion_->ponerNegro(s.id, poner);
+		// El retorno que sigue a la Sala ya va con ella; el separado, aparte.
+		if (!poner || !sesion_->sigueYouTube(Salidas::retorno))
+			sesion_->ponerNegro(Salidas::retorno, poner);
 	} else if (que == u"negro"_s) {
 		if (const QUuid id = salida(); !id.isNull())
 			sesion_->ponerNegro(id, !sesion_->enNegro(id));
@@ -2870,6 +2908,15 @@ void Ventana::ejecutarAtajo(const QString &accion)
 		transmitir_->click();
 	} else if (que == u"captura"_s) {
 		capturarSalida(salida());
+	} else if (accion == u"retorno:previo"_s) {
+		enviarPrevioAlRetorno();
+	} else if (accion == u"retorno:igual"_s) {
+		retornoIgual();
+	} else if (accion == u"retorno:negro"_s) {
+		if (retornoActivo())
+			retornoNegro();
+		else
+			avisar(u"El retorno está apagado: actívalo en Configuración, Salidas."_s);
 	} else if (que == u"sala"_s) {
 		if (salidaSala_->visible())
 			salidaSala_->cerrar();
@@ -3027,6 +3074,22 @@ void Ventana::guardarInforme()
 				 .arg(lateral_->biblia().cuantas());
 
 	QList<Informe::Archivo> archivos{{u"informe.txt"_s, texto.toUtf8()}};
+	// Los cierres de golpe: la pila siempre; el volcado, solo si se pide.
+	const QDir volcados(Cierres::carpetaVolcados(motor_.carpeta()));
+	const bool conMemoria =
+		!volcados.entryList({u"*.dmp"_s}, QDir::Files).isEmpty() &&
+		dialogos.confirmar(
+			this, u"Volcado del cierre inesperado"_s,
+			u"El programa guardó un volcado de cuando se cerró solo. Ayuda a encontrar la causa, pero lleva "
+			"partes de lo que había en memoria en ese momento: puede incluir la clave de YouTube, otras claves "
+			"o textos del proyecto. Inclúyelo solo si vas a dárselo a alguien de confianza. Nunca se envía solo."_s,
+			u"Incluir el volcado"_s);
+	for (const QString &nombre : volcados.entryList({u"*.txt"_s, u"*.dmp"_s}, QDir::Files)) {
+		if (nombre.endsWith(u".dmp"_s) && !conMemoria)
+			continue;
+		if (QFile archivo(volcados.filePath(nombre)); archivo.open(QIODevice::ReadOnly))
+			archivos.append({u"cierres/"_s + nombre, archivo.readAll()});
+	}
 	QJsonObject ajustes = config_.aJson();
 	// Lo de un servidor propio es de quien lo alquila: ni limpio.
 	for (const QString &campo : {u"servidor"_s, u"usuario"_s, u"ptzIp"_s})

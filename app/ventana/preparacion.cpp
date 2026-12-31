@@ -25,7 +25,7 @@ namespace {
 int puesto(const QString &clave)
 {
 	static const QStringList orden{u"yt-titulo"_s, u"yt-miniatura"_s, u"yt-juntas"_s, u"yt-canal"_s, u"servicio"_s, u"mesa"_s,
-								   u"camara"_s,    u"sala"_s,         u"control"_s,  u"archivos"_s, u"disco"_s};
+								   u"camara"_s,    u"sala"_s,         u"retorno"_s,      u"control"_s,  u"archivos"_s, u"disco"_s};
 	const int i = int(orden.indexOf(clave));
 	return i < 0 ? int(orden.size()) : i;
 }
@@ -33,7 +33,7 @@ int puesto(const QString &clave)
 // Las pequeñas, de a tres en la misma fila.
 bool pequena(const QString &clave)
 {
-	return clave == u"sala" || clave == u"control" || clave == u"disco";
+	return clave == u"sala" || clave == u"retorno" || clave == u"control" || clave == u"disco";
 }
 
 QString privacidadEnPalabras(const QString &p)
@@ -300,7 +300,8 @@ void PaginaPreparacion::poner(const QList<Comprobacion> &pasos)
 				if (n >= hechas_.size() || !hechas_[n].ir)
 					return;
 				// El botón de la sala abre un menú en la pantalla principal.
-				if (hechas_[n].marco->property("clave").toString() == u"sala"_s)
+				if (const QString cual = hechas_[n].marco->property("clave").toString();
+					cual == u"sala"_s || cual == u"retorno"_s)
 					duena_.ocultar();
 				const auto ir = hechas_[n].ir;
 				ir();
